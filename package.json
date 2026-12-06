@@ -1,23 +1,26 @@
 {
-  "name": "gdoc",
-  "version": "1.0.0",
-  "description": "Use Google Spreadsheets as your CMS & to save your inputs!",
-  "main": "index.js",
-  "scripts": {
-    "build": "webpack --mode=production"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/jadeallencook/gDoc.js.git"
-  },
-  "author": "@jadeallencook",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/jadeallencook/gDoc.js/issues"
-  },
-  "homepage": "https://github.com/jadeallencook/gDoc.js#readme",
-  "devDependencies": {
-    "webpack": "^5.58.2",
-    "webpack-cli": "^4.9.0"
-  }
+    "name": "gdoc-monorepo",
+    "private": true,
+    "description": "gdoc.js (packages/gdoc) and its dashboard (apps/dashboard): Google Sheets as the CMS for a static site.",
+    "type": "module",
+    "engines": {
+        "node": ">=24.22 <25"
+    },
+    "packageManager": "pnpm@12.21.0",
+    "scripts": {
+        "build": "pnpm -r build",
+        "build:lib": "pnpm --filter gdoc build",
+        "dev": "pnpm build:lib && pnpm --filter gdoc-dashboard dev",
+        "test": "pnpm build:lib && pnpm -r test",
+        "lint": "pnpm -r lint",
+        "typecheck": "pnpm build:lib && pnpm -r typecheck",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "size": "pnpm --filter gdoc size",
+        "demo": "python3 -m http.server 8080"
+    },
+    "devDependencies": {
+        "prettier": "^3.10.2",
+        "prettier-plugin-tailwindcss": "^0.8.1"
+    }
 }

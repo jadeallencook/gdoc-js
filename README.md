@@ -1,3 +1,10 @@
+> **v2 in progress.** gdoc.js is being rewritten on the `v2` branch: no Tabletop or jQuery, a
+> drop-in `<script data-sheet="SHEET_ID">` tag, and `gdoc`, `gdoc-href`, `gdoc-src`, `gdoc-alt` and
+> `gdoc-each` attributes. The repo is becoming a monorepo: the library in `packages/gdoc` (drop-in
+> build at `packages/gdoc/dist/gdoc.min.js`) and a free dashboard in `apps/dashboard`. The docs
+> below describe v1, which stopped working when Google retired the old Sheets API. A new README
+> comes with the v2 release.
+
 # gDoc.js v2.0.1
 
 Use Google Spreadsheets as your CMS & to save your inputs!

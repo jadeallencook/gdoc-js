@@ -1,2 +1,26 @@
-/node_modules
+# dependencies
+node_modules/
 yarn.lock
+package-lock.json
+
+# builds and caches
+*.tsbuildinfo
+coverage/
+.next/
+out/
+next-env.d.ts
+.vercel
+
+# The library's npm build is made fresh by `pnpm build`. Only the drop-in
+# script build is committed (demo page, jsDelivr links from git), in
+# packages/gdoc/dist and as a compat copy in the root dist/.
+packages/gdoc/dist/*
+!packages/gdoc/dist/gdoc.min.js
+!packages/gdoc/dist/gdoc.min.js.map
+
+# env: only the placeholder file is committed
+.env*
+!.env.example
+
+# misc
+.DS_Store

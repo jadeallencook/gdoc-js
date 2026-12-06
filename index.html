@@ -1,20 +1,254 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>gDoc.js</title>
-</head>
-<body>
-    
-</body>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title gdoc="title">gdoc.js v2 demo</title>
+        <meta
+            name="description"
+            content="gdoc.js v2 demo: a Google Sheet as the CMS for a static page."
+        />
+        <style>
+            :root {
+                color-scheme: light dark;
+                --bg: #fbfbfa;
+                --fg: #1c1c1a;
+                --muted: #5d5d58;
+                --card: #ffffff;
+                --line: #e2e1dc;
+                --accent: #1a6b45;
+                --code: #f2f1ec;
+                font-family:
+                    system-ui,
+                    -apple-system,
+                    'Segoe UI',
+                    Roboto,
+                    sans-serif;
+                line-height: 1.55;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root {
+                    --bg: #161615;
+                    --fg: #ecebe6;
+                    --muted: #a6a59e;
+                    --card: #1f1f1d;
+                    --line: #34332f;
+                    --accent: #6fcf9c;
+                    --code: #262624;
+                }
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--fg);
+            }
+            main {
+                max-width: 44rem;
+                margin: 0 auto;
+                padding: 2.5rem 1.25rem 4rem;
+            }
+            h1 {
+                font-size: clamp(1.6rem, 4vw + 0.5rem, 2.4rem);
+                line-height: 1.2;
+                margin: 0.25rem 0 0.5rem;
+            }
+            h2 {
+                font-size: 1.15rem;
+                margin: 2.5rem 0 0.75rem;
+            }
+            p {
+                margin: 0 0 1rem;
+            }
+            a {
+                color: var(--accent);
+                text-underline-offset: 0.15em;
+            }
+            a:focus-visible {
+                outline: 3px solid var(--accent);
+                outline-offset: 2px;
+                border-radius: 2px;
+            }
+            .eyebrow {
+                color: var(--muted);
+                font-size: 0.9rem;
+                margin: 0;
+            }
+            .card {
+                background: var(--card);
+                border: 1px solid var(--line);
+                border-radius: 0.75rem;
+                padding: 1.25rem;
+            }
+            .card > :last-child {
+                margin-bottom: 0;
+            }
+            /* Show the loading state that gdoc.js sets, without moving anything. */
+            [aria-busy='true'] {
+                opacity: 0.6;
+            }
+            .status {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.4rem;
+                font-size: 0.9rem;
+                color: var(--muted);
+                margin: 0 0 1.5rem;
+            }
+            .status::before {
+                content: '';
+                width: 0.55rem;
+                height: 0.55rem;
+                border-radius: 50%;
+                background: currentColor;
+            }
+            .status[data-state='ok'] {
+                color: var(--accent);
+            }
+            dl {
+                display: grid;
+                grid-template-columns: minmax(7rem, max-content) 1fr;
+                gap: 0.4rem 1rem;
+                margin: 0;
+            }
+            dt {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.85rem;
+                color: var(--muted);
+                padding-top: 0.1rem;
+            }
+            dd {
+                margin: 0;
+                overflow-wrap: anywhere;
+            }
+            pre {
+                background: var(--code);
+                border-radius: 0.5rem;
+                padding: 1rem;
+                overflow-x: auto;
+                font-size: 0.85rem;
+                line-height: 1.5;
+            }
+            code {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            }
+            footer {
+                margin-top: 3rem;
+                color: var(--muted);
+                font-size: 0.9rem;
+            }
+            @media (max-width: 30rem) {
+                dl {
+                    grid-template-columns: 1fr;
+                    gap: 0.1rem;
+                }
+                dd {
+                    margin-bottom: 0.6rem;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <p class="eyebrow">gdoc.js v2 (alpha) demo</p>
+            <!-- Each element keeps its own text until the sheet replaces it. -->
+            <h1 gdoc="title">Google Sheets as your CMS</h1>
+            <p class="status" id="status" role="status">Loading the sheet…</p>
 
-<script src="./dist/gdoc.min.js"></script>
-<script>
-    (() => {
-        new gDoc();
-    })();
-</script>
+            <div class="card">
+                <p><strong gdoc="header">Hello,</strong></p>
+                <p gdoc="subtitle">
+                    This text is the fallback. If the sheet can't be reached, it
+                    stays.
+                </p>
+                <p>
+                    <a
+                        gdoc="dl-link"
+                        gdoc-href="dl-link:href"
+                        href="https://github.com/jadeallencook/gdoc-js"
+                        >gdoc.js on GitHub</a
+                    >
+                </p>
+            </div>
 
+            <h2>Every column, every row</h2>
+            <p>
+                A <code>&lt;template gdoc-each&gt;</code> is cloned once per
+                row. This sheet has one row.
+            </p>
+            <div class="card">
+                <template gdoc-each="layout">
+                    <dl>
+                        <dt>title</dt>
+                        <dd gdoc="title"></dd>
+                        <dt>header</dt>
+                        <dd gdoc="header"></dd>
+                        <dt>subtitle</dt>
+                        <dd gdoc="subtitle"></dd>
+                        <dt>dl-link</dt>
+                        <dd gdoc="dl-link"></dd>
+                        <dt>dl-link:href</dt>
+                        <dd gdoc="dl-link:href"></dd>
+                    </dl>
+                </template>
+                <p gdoc-fallback>Rows will appear here.</p>
+            </div>
+
+            <h2>The markup on this page</h2>
+            <pre><code>&lt;script src="packages/gdoc/dist/gdoc.min.js"
+        data-sheet="1cfW7dwJkwJq7rqTsftNy3wjCJR3-yDylc5MRmsc0Yw8"
+        data-tab="layout" defer&gt;&lt;/script&gt;
+
+&lt;h1 gdoc="title"&gt;Google Sheets as your CMS&lt;/h1&gt;
+&lt;a gdoc="dl-link" gdoc-href="dl-link:href" href="…"&gt;…&lt;/a&gt;
+
+&lt;template gdoc-each="layout"&gt;
+  &lt;dd gdoc="title"&gt;&lt;/dd&gt; …
+&lt;/template&gt;</code></pre>
+            <p>
+                The data comes from
+                <a
+                    href="https://docs.google.com/spreadsheets/d/1cfW7dwJkwJq7rqTsftNy3wjCJR3-yDylc5MRmsc0Yw8/edit"
+                    >the original v1 demo sheet</a
+                >. No API key, no build step. Values are inserted as text, never
+                HTML.
+            </p>
+            <p>
+                The light “Welcome,” comes from the sheet's
+                <code>header:style</code> column, a v1 feature that still works
+                through the compatibility layer.
+            </p>
+
+            <footer>
+                <p>
+                    gdoc.js is MIT licensed.
+                    <a href="https://github.com/jadeallencook/gdoc-js"
+                        >Source on GitHub</a
+                    >.
+                </p>
+            </footer>
+        </main>
+
+        <script>
+            // Optional: reflect gdoc.js events in a status line.
+            (function () {
+                var status = document.getElementById('status');
+                document.addEventListener('gdoc:load', function (event) {
+                    var errors = event.detail.errors;
+                    status.dataset.state = errors.length ? 'error' : 'ok';
+                    status.textContent = errors.length
+                        ? "Couldn't reach the sheet, so this page shows its built-in text."
+                        : 'Loaded live from Google Sheets.';
+                });
+            })();
+        </script>
+        <script
+            src="./packages/gdoc/dist/gdoc.min.js"
+            data-sheet="1cfW7dwJkwJq7rqTsftNy3wjCJR3-yDylc5MRmsc0Yw8"
+            data-tab="layout"
+            defer
+        ></script>
+    </body>
 </html>

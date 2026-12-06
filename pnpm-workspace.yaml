@@ -1,0 +1,14 @@
+packages:
+  - packages/*
+  - apps/*
+
+# pnpm 12 refuses to install when a dependency's build script is neither
+# allowed nor denied. Deny by default; allow only with a documented reason.
+allowBuilds:
+  # tsup's bundler. esbuild ships its binary as an optional platform
+  # package; the install script only re-checks it, so it isn't needed.
+  esbuild: false
+  # Next.js uses prebuilt sharp binaries; no install script needed.
+  sharp: false
+  # Prebuilt binaries are used; no compile step needed.
+  unrs-resolver: false
