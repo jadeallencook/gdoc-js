@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsup';
 import pkg from './package.json' with { type: 'json' };
 
-const banner = `/*! gdoc.js v${pkg.version} | MIT License | https://github.com/jadeallencook/gdoc.js */`;
+const banner = `/*! gdoc.js v${pkg.version} | MIT License | https://github.com/jadeallencook/gdoc-js */`;
 
 export default defineConfig([
     // Library build for bundlers and Node: ESM + CJS, with type declarations.

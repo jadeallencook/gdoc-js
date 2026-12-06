@@ -1,6 +1,6 @@
 /*!
  * gdoc.js v2: use a Google Sheet as the CMS for a static site.
- * https://github.com/jadeallencook/gdoc.js
+ * https://github.com/jadeallencook/gdoc-js
  * Copyright 2016-2026 Jade Allen Cook and Clayton Leonard Cook. MIT License.
  */
 export { parseCSV, toRows, type Row } from './csv';

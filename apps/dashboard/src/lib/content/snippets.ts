@@ -12,9 +12,15 @@ import type { ContentType, Field, Project } from './model';
  *   (or the first tab when there's none)
  */
 
-/** Where the drop-in build will live. Placeholder until the npm/CDN release (Phase 2). */
+/**
+ * The drop-in build, served by jsDelivr from the committed file in the
+ * monorepo (packages/gdoc/dist). It resolves once the v2 PR merges into
+ * master; before that, the same path works from the fork's `v2` branch
+ * (gh/jadeallencook-assistant/gdoc-js@v2/...). Switch to a version tag or
+ * the npm build at the Phase 2 release.
+ */
 export const SCRIPT_SRC =
-    'https://cdn.jsdelivr.net/gh/jadeallencook/gdoc.js@v2/dist/gdoc.min.js';
+    'https://cdn.jsdelivr.net/gh/jadeallencook/gdoc-js@master/packages/gdoc/dist/gdoc.min.js';
 
 const escapeAttr = (value: string) =>
     value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');

@@ -95,7 +95,7 @@ export function gDoc(
         console.error(
             'gdoc: v1 block mode and form mode (gDoc({...})) were removed in v2. ' +
                 'Use <template gdoc-each="tab"> for repeated content. ' +
-                'See https://github.com/jadeallencook/gdoc.js'
+                'See https://github.com/jadeallencook/gdoc-js'
         );
         return undefined;
     }
