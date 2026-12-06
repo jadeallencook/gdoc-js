@@ -1,23 +1,84 @@
 {
-  "name": "gdoc",
-  "version": "1.0.0",
-  "description": "Use Google Spreadsheets as your CMS & to save your inputs!",
-  "main": "index.js",
-  "scripts": {
-    "build": "webpack --mode=production"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/jadeallencook/gDoc.js.git"
-  },
-  "author": "@jadeallencook",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/jadeallencook/gDoc.js/issues"
-  },
-  "homepage": "https://github.com/jadeallencook/gDoc.js#readme",
-  "devDependencies": {
-    "webpack": "^5.58.2",
-    "webpack-cli": "^4.9.0"
-  }
+    "name": "gdoc",
+    "version": "2.0.0-alpha.0",
+    "description": "Use a Google Sheet as the CMS for a static site. Add an attribute, publish the sheet, done.",
+    "type": "module",
+    "main": "./dist/index.cjs",
+    "module": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "unpkg": "./dist/gdoc.min.js",
+    "jsdelivr": "./dist/gdoc.min.js",
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/index.js"
+            },
+            "require": {
+                "types": "./dist/index.d.cts",
+                "default": "./dist/index.cjs"
+            }
+        },
+        "./compat": {
+            "import": {
+                "types": "./dist/compat.d.ts",
+                "default": "./dist/compat.js"
+            },
+            "require": {
+                "types": "./dist/compat.d.cts",
+                "default": "./dist/compat.cjs"
+            }
+        },
+        "./gdoc.min.js": "./dist/gdoc.min.js",
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "LICENSE",
+        "README.md"
+    ],
+    "sideEffects": false,
+    "scripts": {
+        "build": "tsup",
+        "dev": "tsup --watch",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "test:smoke": "GDOC_SMOKE=1 vitest run test/smoke.test.ts",
+        "typecheck": "tsc --noEmit",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "size": "node scripts/size.mjs"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/jadeallencook/gdoc.js.git"
+    },
+    "keywords": [
+        "google-sheets",
+        "cms",
+        "static-site",
+        "spreadsheet",
+        "headless-cms"
+    ],
+    "author": "Jade Allen Cook (https://github.com/jadeallencook)",
+    "contributors": [
+        "Clayton Leonard Cook (https://github.com/claytonleonardcook)"
+    ],
+    "license": "MIT",
+    "bugs": {
+        "url": "https://github.com/jadeallencook/gdoc.js/issues"
+    },
+    "homepage": "https://github.com/jadeallencook/gdoc.js#readme",
+    "engines": {
+        "node": ">=18"
+    },
+    "packageManager": "pnpm@12.21.0",
+    "devDependencies": {
+        "@types/node": "^26.6.11",
+        "happy-dom": "^21.0.4",
+        "prettier": "^3.10.2",
+        "tsup": "^9.0.0",
+        "typescript": "^5.9.3",
+        "vitest": "^5.1.2"
+    }
 }

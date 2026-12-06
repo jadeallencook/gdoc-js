@@ -1,0 +1,6 @@
+# pnpm 12 refuses to install when a dependency's build script is neither
+# allowed nor denied. Deny by default; allow only with a documented reason.
+allowBuilds:
+  # esbuild ships its binary as an optional platform package; the install
+  # script only re-checks it, so it isn't needed.
+  esbuild: false
