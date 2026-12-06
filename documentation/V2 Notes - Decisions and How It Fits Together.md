@@ -63,8 +63,8 @@ Script tag options: `data-sheet` (ID or URL), `data-tab`, `data-cache="false"`, 
 ### Defaults chosen for Phase 1 (Jade can still change these)
 
 - **TypeScript**, matching Jade's other repos; `.d.ts` emitted.
-- **Keep the name gdoc.js.** The npm name in `package.json` is still `gdoc`. Whether that name
-  is free on npm hasn't been checked; do that in Phase 2.
+- **Keep the name gdoc.js.** The npm name in `package.json` is still `gdoc`, but that name is
+  already taken on npm (someone else's 0.0.1, checked 2026-12-05). Pick a name before publishing.
 - **v1 compat shim** in `src/compat.ts`, on by default in the drop-in build (opt out with
   `data-compat="false"`), opt-in for ESM (`import { gDoc, v1Columns } from 'gdoc/compat'`).
 - **tsup** over Vite library mode: it's one small config for ESM + CJS + IIFE + `.d.ts`, and
@@ -87,7 +87,8 @@ Script tag options: `data-sheet` (ID or URL), `data-tab`, `data-cache="false"`, 
 
 - Confirm the defaults above, especially TypeScript, the compat shim being on by default in
   the drop-in build, and the `data:image` rule.
-- The npm package name (`gdoc` may be taken) and the final name of the project.
+- The npm package name (`gdoc` is taken; options include `gdoc.js` or a scoped name) and the
+  final name of the project.
 
 ## v1 compatibility (from the v1 source, commit 3b27a83)
 
