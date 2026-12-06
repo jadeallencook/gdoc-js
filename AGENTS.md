@@ -16,7 +16,8 @@ repo?"):
 - `packages/gdoc`: the library, published to npm later (name still open, see the notes).
 - `apps/dashboard`: a free, open-source alternative to Prismic. People sign in with Google and get
   friendly forms over Sheets in their own Drive; the library reads those sheets on their site.
-  Right now a clickable prototype with no Google calls. Its own `AGENTS.md` has its rules.
+  Right now a prototype: real Google sign-in (Firebase Auth), content still mocked in the
+  browser. Its own `AGENTS.md` has its rules.
 
 Read `documentation/` (library) and `apps/dashboard/documentation/` before starting. The product
 spec for the dashboard is in Jade's second-brain: `documentation/gdoc.js/gdoc.js Dashboard Spec.md`.
@@ -110,7 +111,8 @@ Run from the repo root, after `nvm use` and `pnpm install`.
 
 - `jadeallencook/gdoc-js` on GitHub (renamed from `gdoc.js`), public. The default branch is
   `master`; `gh-pages` holds the old v1 demo site.
-- We push to the fork `jadeallencook-assistant/gdoc-js` and open PRs into `master` with
+- We push branches to `origin` (the assistant has write access; the old
+  `jadeallencook-assistant/gdoc-js` fork is retired) and open PRs into `master` with
   `jadeallencook` as reviewer. Never merge, never force-push.
 - Keep commits focused and use imperative-mood messages.
 

@@ -3,7 +3,7 @@
 import { useStore } from './store-provider';
 import { toast } from 'sonner';
 
-/** Says plainly that this is a prototype, and lets you start the demo over. */
+/** Says plainly that content is still a prototype, and lets you start the demo over. */
 export function PrototypeBanner() {
     const store = useStore();
     return (
@@ -13,8 +13,8 @@ export function PrototypeBanner() {
                     <span className="font-medium text-foreground">
                         Prototype.
                     </span>{' '}
-                    Nothing here talks to Google. Changes are saved in this
-                    browser only.
+                    You sign in with Google for real, but your content isn’t in
+                    Google yet. Changes are saved in this browser only.
                 </p>
                 <button
                     type="button"
