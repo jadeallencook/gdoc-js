@@ -128,7 +128,10 @@ describe('snippets', () => {
     it('only uses attributes the library reads', () => {
         const known = new Set<string>(Object.values(ATTR));
         const html = project.types
-            .flatMap((type) => [htmlSnippet(type, true), htmlSnippet(type, false)])
+            .flatMap((type) => [
+                htmlSnippet(type, true),
+                htmlSnippet(type, false),
+            ])
             .join('\n');
         const used = html.match(/\bgdoc(-[a-z]+)?(?==|[\s>])/g) ?? [];
         expect(used.length).toBeGreaterThan(0);
