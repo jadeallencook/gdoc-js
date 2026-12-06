@@ -11,9 +11,9 @@ and gives them friendly forms over them. We store no content, so it costs almost
 library (`packages/gdoc` in this repo) reads those sheets on their site. Pitch: "Your content,
 your Google account." Competitor: Prismic.
 
-**Right now this is a clickable prototype.** It makes no Google calls: sign-in is fake and content
-lives in localStorage. The product spec is in Jade's second-brain:
-`documentation/gdoc.js/gdoc.js Dashboard Spec.md`. Read it first. Notes for this repo are in
+**Right now this is a prototype with real sign-in.** Google sign-in is real (Firebase Auth, with
+the `drive.file` scope), but content still lives in localStorage: no Drive or Sheets calls yet.
+The product spec is in Jade's second-brain: `documentation/gdoc.js/gdoc.js Dashboard Spec.md`. Read it first. Notes for this repo are in
 `documentation/`.
 
 ## Rules
@@ -31,7 +31,10 @@ lives in localStorage. The product spec is in Jade's second-brain:
   link to fields, live-region announcements, light and dark contrast.
 - **Copy in Jade's voice:** plain words, sentence case, no emojis, honest about what happens to
   their data.
-- No Google Cloud project, OAuth client, real Google API calls, or secrets without Jade's go-ahead.
+- Auth is Firebase Auth with Google (Jade, 2026-12-06), Firebase project `gdoc-72a00`. Its web
+  config is public by design and committed in `src/lib/firebase-config.ts`; authorized domains
+  in the Firebase console protect it. The Google access token stays in memory only.
+- No new Google Cloud projects, OAuth clients, Google APIs, or secrets without Jade's go-ahead.
 
 ## Stack
 
@@ -52,7 +55,8 @@ the library as `gdoc` (`workspace:*`). Next 16 is newer than most training data:
 | `src/lib/content/snippets.ts`     | "Connect your site" code                                  |
 | `src/lib/content/validate.ts`     | Entry checks; URL rules match the library's `safeUrl()`   |
 | `src/lib/content/seed.ts`         | The demo project, "Jade's site"                           |
-| `src/lib/session.ts`              | Fake Google sign-in                                       |
+| `src/lib/firebase-config.ts`      | Firebase web config (public) and the `drive.file` scope   |
+| `src/lib/session.ts`              | Firebase Google sign-in, session, `getDriveToken()`       |
 | `src/components/screens/`         | One client component per screen                           |
 | `src/components/app/`             | Shell, shared pieces (preview, field inputs, code blocks) |
 | `src/app/`                        | Routes; pages are thin and pass params to screens         |

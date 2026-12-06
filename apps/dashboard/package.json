@@ -18,6 +18,7 @@
     "dependencies": {
         "class-variance-authority": "^0.7.1",
         "cn": "^0.5.2",
+        "firebase": "^13.4.0",
         "gdoc": "workspace:*",
         "geist": "^1.9.2",
         "lucide-react": "^1.88.0",

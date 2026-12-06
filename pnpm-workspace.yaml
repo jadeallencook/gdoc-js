@@ -12,3 +12,9 @@ allowBuilds:
   sharp: false
   # Prebuilt binaries are used; no compile step needed.
   unrs-resolver: false
+  # Firebase's postinstall only bakes FIREBASE_WEBAPP_CONFIG in for Firebase
+  # App Hosting auto-init. We pass the config explicitly, so it isn't needed.
+  '@firebase/util': false
+  # Pulled in by Firestore (we only use Auth). Its postinstall just checks
+  # versions of optional CLI deps.
+  protobufjs: false
