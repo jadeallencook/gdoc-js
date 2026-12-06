@@ -8,7 +8,7 @@ Guidance for AI coding agents working in the gdoc.js dashboard.
 A free, open-source alternative to Prismic (Jade: "like free version of Prismic that uses Google
 data space"). People sign in with Google, and the dashboard makes Google Sheets in **their** Drive
 and gives them friendly forms over them. We store no content, so it costs almost nothing to run. The free, open-source
-library (`~/developer/gdoc.js`, branch `v2`) reads those sheets on their site. Pitch: "Your content,
+library (`packages/gdoc` in this repo) reads those sheets on their site. Pitch: "Your content,
 your Google account." Competitor: Prismic.
 
 **Right now this is a clickable prototype.** It makes no Google calls: sign-in is fake and content
@@ -35,14 +35,11 @@ lives in localStorage. The product spec is in Jade's second-brain:
 
 ## Stack
 
-Pinned to match the community projects (Communalists, Fedbook, Techletariats), per Jade: same Node
-(`v24.22.3`, engines `>=24.22 <25`), `pnpm@12.21.0`, next 16.4.6, react 19.3.0, tailwindcss
-4.3.3, TypeScript ^5.9.3, vitest ^5.1.2, Fedbook's ESLint and Prettier config. The gdoc.js
-monorepo root will use the same pins.
-
-Next.js 16 (App Router), React 19, TypeScript strict, Tailwind v4, shadcn/ui (atoms copied from
-Communalists, in `src/components/atoms/`), Vitest, Prettier (4 spaces), pnpm 12, Node `v24.22.3`.
-Next 16 is newer than most training data: read `node_modules/next/dist/docs/` when unsure.
+The pins and commands are in the root `AGENTS.md` (same as the community projects: Node
+`v24.22.3`, `pnpm@12.21.0`, Next 16.4.6, React 19.3.0, Tailwind 4.3.3). This app adds shadcn/ui
+atoms copied from Communalists (`src/components/atoms/`) and Fedbook's ESLint config. It imports
+the library as `gdoc` (`workspace:*`). Next 16 is newer than most training data: read
+`node_modules/next/dist/docs/` when unsure.
 
 ## Layout
 
@@ -64,24 +61,18 @@ Next 16 is newer than most training data: read `node_modules/next/dist/docs/` wh
 
 ## Commands
 
-| Command                                                            | What it does                     |
-| ------------------------------------------------------------------ | -------------------------------- |
-| `pnpm dev`                                                         | Dev server on :3000              |
-| `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm format:check` | Run all four before calling done |
-| `pnpm build` then `pnpm start`                                     | Production build                 |
+From the repo root: `pnpm dev` (builds the library, then serves this app on :3000), and `pnpm lint`,
+`pnpm typecheck`, `pnpm test`, `pnpm format:check` before calling a change done. In this folder,
+`pnpm build` then `pnpm start` runs a production build (build the library first).
 
 ## Repo
 
-**Future home: `apps/dashboard` in the public `jadeallencook/gdoc.js` repo** (Jade, 2026-12-05:
-"Can we release everything in the main repo?"). It becomes a pnpm workspace with the library at
-`packages/gdoc`. Until that move it's a local folder (`git init`, no remote).
+Lives at `apps/dashboard` in the public `jadeallencook/gdoc-js` monorepo (Jade, 2026-12-05: "Can
+we release everything in the main repo?"). Its history from the local prototype repo was kept
+with `git subtree`.
 
-- Keep it drop-in: no absolute paths, config self-contained in this folder.
-- When it moves: merge `allowBuilds` from `pnpm-workspace.yaml` into the root one and delete this
-  folder's copy and lockfile; the root lockfile takes over. The snippets can then import the
-  library from the workspace (`gdoc: workspace:*`) instead of describing it.
 - **The code is public** and the hosted service is free. Secrets live only in the
-  deployment's env; the repo has `.env.example` with placeholders. Never commit a real value.
+  deployment's env; this folder has `.env.example` with placeholders. Never commit a real value.
 - The license (MIT like the library, or source-available) is an open question for Jade; see the
-  spec. Don't add a LICENSE file until he decides.
+  spec. Don't add a LICENSE file here until he decides.
 - Work on a branch, open a PR with `jadeallencook` as reviewer, never merge.

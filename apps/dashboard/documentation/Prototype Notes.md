@@ -21,7 +21,16 @@ This file covers only the prototype.
 
 - No Google calls. "Open in Google Sheets" shows a toast. Sheet IDs are made up.
 - The Astro loader in the snippets doesn't exist yet (library Phase 3).
-- The script `src` points at jsDelivr's `gh/` path on the `v2` branch until the npm/CDN release.
+- The script `src` points at jsDelivr's `gh/jadeallencook/gdoc-js@master/packages/gdoc/dist/gdoc.min.js`,
+  which resolves once the v2 PR merges (the fork's `v2` branch serves the same path until then).
+  Switch to a version tag or npm at the library's Phase 2 release.
+
+## In the monorepo
+
+- Lives at `apps/dashboard` with the library at `packages/gdoc` (moved 2026-12-06, history kept
+  with `git subtree`). Pins and commands: the root `AGENTS.md`.
+- Uses the library from the workspace: `urlProblem()` also runs the library's `safeUrl()`, and the
+  tests check the snippets against the library's `ATTR`.
 
 ## Swapping in Google
 

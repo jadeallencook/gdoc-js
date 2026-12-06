@@ -1,12 +1,16 @@
 # V2 Notes: Decisions and How It Fits Together
 
 Living notes for the gdoc.js v2 rewrite. Update this file when something changes.
-Last updated: 2026-12-05 (Phase 1, `v2` branch).
+Last updated: 2026-12-06 (Phase 1 and the monorepo move, `v2` branch).
+Paths below are relative to `packages/gdoc/` unless they start at the repo root.
 
 ## Where things stand
 
 - **Phase 1 (make the library work): done on `v2`, waiting for review.** Parser, all rows, tabs,
   binder, auto-init, cache and fallback, tests, tsup build, metadata.
+- **Monorepo: done on `v2`, in the same PR (#7).** Jade asked to "release everything in the main
+  repo", so the library moved to `packages/gdoc` and the dashboard prototype to `apps/dashboard`
+  (pnpm workspace, one lockfile, community-project pins). See "Monorepo and paths" below.
 - **Phase 2 (docs and relaunch):** README rewrite with a v1 migration note, refresh the demo page
   on GitHub Pages, publish to npm and a CDN. Needs Jade's go-ahead for npm and `gh-pages`.
 - **Phase 3 (build-time adapters):** `fetchSheet` is already framework-agnostic (it takes a
@@ -76,8 +80,9 @@ Script tag options: `data-sheet` (ID or URL), `data-tab`, `data-cache="false"`, 
   ico). `data:image/svg+xml` is refused because SVG can carry script. No `data:` for `href`.
 - **Cache:** localStorage, key `gdoc:v2:<sheet>:<tab>`, default `maxAge` 7 days, always
   revalidated. `clearCache()` is exported.
-- **Only `dist/gdoc.min.js` (+ map) is committed**, so the demo page and git-based CDN links
-  (jsDelivr `gh/`) work without a build. The npm build is made by `prepublishOnly`.
+- **Only `packages/gdoc/dist/gdoc.min.js` (+ map) is committed**, so the demo page and git-based
+  CDN links (jsDelivr `gh/`) work without a build. The build also writes a copy to the root
+  `dist/` (see below). The npm build is made by `prepublishOnly`.
 - **`headers=1` on every request**, so gviz never merges several rows into the header.
 - **Cookies are omitted** (`credentials: 'omit'`), so a signed-in editor sees what visitors see.
 - The live region is opt-in (`announce`): most pages don't need an announcement, and an
@@ -89,6 +94,27 @@ Script tag options: `data-sheet` (ID or URL), `data-tab`, `data-cache="false"`, 
   the drop-in build, and the `data:image` rule.
 - The npm package name (`gdoc` is taken; options include `gdoc.js` or a scoped name) and the
   final name of the project.
+
+## Monorepo and paths
+
+- Layout: `packages/gdoc` (library), `apps/dashboard` (dashboard), `index.html` (demo) at the root.
+  Pins, scripts and commands are in the root `AGENTS.md`.
+- The dashboard imports the library from the workspace (`gdoc: workspace:*`). The package's
+  `exports` point at `dist/`, so the root `test`, `typecheck` and `dev` scripts build the library
+  first.
+- The drop-in build's jsDelivr URL is
+  `https://cdn.jsdelivr.net/gh/jadeallencook/gdoc-js@master/packages/gdoc/dist/gdoc.min.js`. It
+  works once v2 merges into `master`. Until then the same path works from the fork:
+  `gh/jadeallencook-assistant/gdoc-js@v2/packages/gdoc/dist/gdoc.min.js`. Switch to a version tag
+  or the npm build at the Phase 2 release.
+- **Root `dist/gdoc.min.js` is a compat copy** of the v2 build, written by
+  `scripts/copy-root-dist.mjs` after `tsup`. What `master` has there today is a 446-byte 2021
+  work-in-progress webpack build: a `gDoc` class whose constructor only logs a fetch of the demo
+  sheet. It never touched the page, so nobody can depend on it working. The real v1 files
+  (`gDoc.min.js`, `tabletop.js` at the root) were deleted from `master` in October 2021 and still
+  live on `gh-pages`, which this PR doesn't touch. Anyone hot-linking master's `dist/` gets v2
+  instead, whose compat layer answers v1's `gDoc(id, sheet)` call. The repo was renamed to
+  `gdoc-js`; GitHub redirects the old name, but jsDelivr `gh/` links may need the new name.
 
 ## v1 compatibility (from the v1 source, commit 3b27a83)
 
