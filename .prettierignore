@@ -1,4 +1,6 @@
-dist
 pnpm-lock.yaml
+dist
+.next
+next-env.d.ts
 # The v1 README is rewritten in Phase 2; leave its formatting alone until then.
 README.md

@@ -39,20 +39,20 @@
     ],
     "sideEffects": false,
     "scripts": {
-        "build": "tsup",
+        "build": "tsup && node scripts/copy-root-dist.mjs",
         "dev": "tsup --watch",
         "test": "vitest run",
         "test:watch": "vitest",
         "test:smoke": "GDOC_SMOKE=1 vitest run test/smoke.test.ts",
         "typecheck": "tsc --noEmit",
-        "format": "prettier --write .",
-        "format:check": "prettier --check .",
         "size": "node scripts/size.mjs",
-        "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
+        "prepublishOnly": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
+        "lint": "eslint"
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/jadeallencook/gdoc.js.git"
+        "url": "git+https://github.com/jadeallencook/gdoc-js.git",
+        "directory": "packages/gdoc"
     },
     "keywords": [
         "google-sheets",
@@ -67,19 +67,22 @@
     ],
     "license": "MIT",
     "bugs": {
-        "url": "https://github.com/jadeallencook/gdoc.js/issues"
+        "url": "https://github.com/jadeallencook/gdoc-js/issues"
     },
-    "homepage": "https://github.com/jadeallencook/gdoc.js#readme",
+    "homepage": "https://github.com/jadeallencook/gdoc-js/tree/master/packages/gdoc#readme",
     "engines": {
         "node": ">=18"
     },
-    "packageManager": "pnpm@12.21.0",
     "devDependencies": {
-        "@types/node": "^26.6.11",
+        "@eslint/js": "^9.39.5",
+        "@types/node": "^24.19.4",
+        "eslint": "^9.39.5",
+        "eslint-config-prettier": "^10.1.9",
+        "globals": "^17.15.0",
         "happy-dom": "^21.0.4",
-        "prettier": "^3.10.2",
         "tsup": "^9.0.0",
         "typescript": "^5.9.3",
+        "typescript-eslint": "^8.74.0",
         "vitest": "^5.1.2"
     }
 }
