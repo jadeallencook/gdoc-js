@@ -1,3 +1,4 @@
+import { ATTR, safeUrl } from 'gdoc';
 import { describe, expect, it } from 'vitest';
 
 import { keyProblem, toKey, uniqueKey } from './keys';
@@ -124,6 +125,16 @@ describe('snippets', () => {
         expect(posts).toContain('gdoc-fallback');
     });
 
+    it('only uses attributes the library reads', () => {
+        const known = new Set<string>(Object.values(ATTR));
+        const html = project.types
+            .flatMap((type) => [htmlSnippet(type, true), htmlSnippet(type, false)])
+            .join('\n');
+        const used = html.match(/\bgdoc(-[a-z]+)?(?==|[\s>])/g) ?? [];
+        expect(used.length).toBeGreaterThan(0);
+        for (const attr of used) expect(known).toContain(attr);
+    });
+
     it('reads a single type that is not the page tab as a one-row list', () => {
         expect(htmlSnippet(HOMEPAGE, false)).toContain(
             'gdoc-each="homepage" gdoc-limit="1"'
@@ -137,6 +148,24 @@ describe('validation', () => {
         expect(urlProblem('mailto:hi@example.com', 'href')).toBeNull();
         expect(urlProblem('mailto:hi@example.com', 'src')).not.toBeNull();
         expect(urlProblem('/img/a.jpg', 'src')).toBeNull();
+    });
+
+    it('never accepts a URL the library would refuse', () => {
+        const urls = [
+            'https://example.com/a',
+            '/a',
+            '#top',
+            'mailto:hi@example.com',
+            'tel:+15555550100',
+            'javascript:alert(1)',
+            'data:text/html,hi',
+            'vbscript:x',
+            'java\tscript:alert(1)',
+        ];
+        for (const kind of ['href', 'src'] as const)
+            for (const url of urls)
+                if (urlProblem(url, kind) === null)
+                    expect(safeUrl(url, kind)).not.toBeNull();
     });
 
     it('asks for alt text unless the image is decorative', () => {

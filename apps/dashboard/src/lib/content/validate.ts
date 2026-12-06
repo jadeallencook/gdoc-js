@@ -1,3 +1,5 @@
+import { safeUrl } from 'gdoc';
+
 import {
     isImageValue,
     isLinkValue,
@@ -7,10 +9,11 @@ import {
 } from './model';
 
 /**
- * Checks an entry before it's saved. URLs follow the same rule as the
- * library's `safeUrl()`: only http(s), relative paths, and (for links)
- * mailto and tel. Anything else would be refused on the site anyway, so
- * we say so here instead of letting it fail quietly.
+ * Checks an entry before it's saved. URLs must start with http(s) or `/`
+ * (and, for links, mailto, tel or `#`), and must also pass the library's
+ * own `safeUrl()`, imported from the workspace, so the dashboard never
+ * accepts a URL the site would refuse. Saying so here beats letting it
+ * fail quietly on the site.
  */
 
 const LINK = /^(https?:\/\/|mailto:|tel:|\/|#)/i;
@@ -19,7 +22,9 @@ const IMAGE = /^(https?:\/\/|\/)/i;
 export function urlProblem(url: string, kind: 'href' | 'src'): string | null {
     const value = url.trim();
     if (!value) return null;
-    const ok = kind === 'href' ? LINK.test(value) : IMAGE.test(value);
+    const ok =
+        (kind === 'href' ? LINK.test(value) : IMAGE.test(value)) &&
+        safeUrl(value, kind) !== null;
     if (ok) return null;
     return kind === 'href'
         ? 'Start with https://, mailto:, tel: or /.'
