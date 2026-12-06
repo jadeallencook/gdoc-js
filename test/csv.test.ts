@@ -154,15 +154,21 @@ describe('toRows', () => {
     });
 
     it('skips columns with an empty header', () => {
-        expect(toRows([['a', '', 'c'], ['1', '2', '3']])).toEqual([
-            { a: '1', c: '3' },
-        ]);
+        expect(
+            toRows([
+                ['a', '', 'c'],
+                ['1', '2', '3'],
+            ])
+        ).toEqual([{ a: '1', c: '3' }]);
     });
 
     it('lets the first of two duplicate headers win', () => {
-        expect(toRows([['a', 'a'], ['first', 'second']])).toEqual([
-            { a: 'first' },
-        ]);
+        expect(
+            toRows([
+                ['a', 'a'],
+                ['first', 'second'],
+            ])
+        ).toEqual([{ a: 'first' }]);
     });
 
     it('drops rows where every cell is empty', () => {
