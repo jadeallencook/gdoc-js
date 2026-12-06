@@ -1,2 +1,4 @@
 dist
 pnpm-lock.yaml
+# The v1 README is rewritten in Phase 2; leave its formatting alone until then.
+README.md
