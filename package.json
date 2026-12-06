@@ -47,7 +47,8 @@
         "typecheck": "tsc --noEmit",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "size": "node scripts/size.mjs"
+        "size": "node scripts/size.mjs",
+        "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
     },
     "repository": {
         "type": "git",

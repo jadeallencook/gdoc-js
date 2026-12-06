@@ -3,3 +3,9 @@ yarn.lock
 package-lock.json
 *.tsbuildinfo
 .DS_Store
+
+# Only the drop-in script build is committed (demo page, CDN links from git).
+# The npm build is made fresh by `pnpm build` before publishing.
+/dist/*
+!/dist/gdoc.min.js
+!/dist/gdoc.min.js.map
