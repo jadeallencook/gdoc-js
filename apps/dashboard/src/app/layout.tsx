@@ -9,7 +9,18 @@ import { Toaster } from '@/components/atoms/sonner';
 import './globals.css';
 
 export const metadata: Metadata = {
+    // Makes the link-preview image (app/opengraph-image.png) an absolute URL.
+    metadataBase: new URL('https://www.gdoc.dev'),
     title: { default: 'gdoc.js', template: '%s | gdoc.js' },
+    openGraph: {
+        type: 'website',
+        siteName: 'gdoc.js',
+        title: 'gdoc.js: your spreadsheet is your CMS',
+        description:
+            'A free, open-source editor for your site’s content. Everything is saved in a Google Sheet in your own Drive.',
+        url: '/',
+    },
+    twitter: { card: 'summary_large_image' },
     description:
         'A free, open-source editor for your site’s content. Everything is saved in a Google Sheet in your own Drive.',
     robots: { index: false },
