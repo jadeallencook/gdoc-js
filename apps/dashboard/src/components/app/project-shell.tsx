@@ -4,12 +4,13 @@ import { ChevronRightIcon, ExternalLinkIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { toast } from 'sonner';
 
 import { Button } from '@/components/atoms/button';
 import { useQuery } from '@/hooks/use-query';
+import { sheetEditUrl } from '@/lib/content/model';
 import { cn } from '@/lib/utils';
 
+import { GoogleProblem } from './google-problem';
 import { ProjectContext } from './project-context';
 import { PublishButton } from './publish-button';
 import { LoadingBlock, NotFoundPanel } from './states';
@@ -53,7 +54,14 @@ export function ProjectShell({
             </div>
         );
 
-    if (project.status === 'error' || !project.data)
+    if (project.status === 'error')
+        return (
+            <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+                <GoogleProblem error={project.error} />
+            </div>
+        );
+
+    if (!project.data)
         return (
             <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
                 <NotFoundPanel
@@ -94,17 +102,22 @@ export function ProjectShell({
                         </nav>
                         <div className="flex items-center gap-2">
                             <Button
+                                asChild
                                 variant="ghost"
                                 className="hidden sm:inline-flex"
-                                onClick={() =>
-                                    toast('This would open your Google Sheet', {
-                                        description:
-                                            'In the real app this opens the sheet in Google Sheets, in a new tab. The prototype has no real sheet.',
-                                    })
-                                }
                             >
-                                Open in Google Sheets{' '}
-                                <ExternalLinkIcon aria-hidden="true" />
+                                <a
+                                    href={sheetEditUrl(p.sheetId)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    Open in Google Sheets
+                                    <span className="sr-only">
+                                        {' '}
+                                        (opens in a new tab)
+                                    </span>{' '}
+                                    <ExternalLinkIcon aria-hidden="true" />
+                                </a>
                             </Button>
                             <PublishButton projectId={p.id} />
                         </div>

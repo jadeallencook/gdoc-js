@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 
 import { ChoiceCard } from '@/components/app/choice-card';
 import { FieldKindIcon } from '@/components/app/field-kind-icon';
+import { GoogleProblem, toastProblem } from '@/components/app/google-problem';
 import { PageHeader } from '@/components/app/page-header';
 import { useProject } from '@/components/app/project-context';
 import { NotFoundPanel } from '@/components/app/states';
@@ -48,7 +49,13 @@ import {
 } from '@/components/atoms/select';
 import { Switch } from '@/components/atoms/switch';
 import { Textarea } from '@/components/atoms/textarea';
-import { keyProblem, META_TAB, toKey, uniqueKey } from '@/lib/content/keys';
+import {
+    keyProblem,
+    META_TAB,
+    newId,
+    toKey,
+    uniqueKey,
+} from '@/lib/content/keys';
 import {
     FIELD_KINDS,
     KIND_DESCRIPTIONS,
@@ -57,7 +64,6 @@ import {
     type Field,
     type FieldKind,
 } from '@/lib/content/model';
-import { newId } from '@/lib/content/local-store';
 import { columnsFor } from '@/lib/content/sheet-layout';
 import { cn } from '@/lib/utils';
 
@@ -111,6 +117,8 @@ export function TypeBuilderScreen({ typeId }: { typeId?: string }) {
     const [announcement, setAnnouncement] = useState('');
     const [busy, setBusy] = useState(false);
     const summaryRef = useRef<HTMLDivElement>(null);
+    const [saveError, setSaveError] = useState<unknown>(null);
+    const saveErrorRef = useRef<HTMLDivElement>(null);
     const focusAfter = useRef<string | null>(null);
     /** Set by "Add a field"; used when the menu closes. */
     const addFocus = useRef<string | null>(null);
@@ -271,7 +279,16 @@ export function TypeBuilderScreen({ typeId }: { typeId?: string }) {
                         : undefined,
             })),
         };
-        await store.saveContentType(project.id, clean);
+        setSaveError(null);
+        try {
+            await store.saveContentType(project.id, clean);
+        } catch (error) {
+            setBusy(false);
+            setSaveError(error);
+            requestAnimationFrame(() => saveErrorRef.current?.focus());
+            return;
+        }
+        setBusy(false);
         toast.success(isNew ? `${clean.label} is ready` : 'Fields saved', {
             description: isNew
                 ? 'We added it to your Google Sheet.'
@@ -281,7 +298,12 @@ export function TypeBuilderScreen({ typeId }: { typeId?: string }) {
     }
 
     async function deleteType() {
-        await store.deleteContentType(project.id, draft.id);
+        try {
+            await store.deleteContentType(project.id, draft.id);
+        } catch (error) {
+            toastProblem(error, store);
+            return;
+        }
         toast.success(`${draft.label} deleted`);
         router.push(base);
     }
@@ -317,6 +339,15 @@ export function TypeBuilderScreen({ typeId }: { typeId?: string }) {
                 {announcement}
             </div>
 
+            {saveError ? (
+                <GoogleProblem
+                    ref={saveErrorRef}
+                    error={saveError}
+                    retry={false}
+                    note="Your changes are still here. Press save to try again."
+                    className="mt-6"
+                />
+            ) : null}
             {errorList.length > 0 ? (
                 <div
                     ref={summaryRef}

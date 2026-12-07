@@ -286,6 +286,18 @@ describe('getDriveToken', () => {
         await expect(session.getDriveToken()).resolves.toBe('fresh');
     });
 
+    it('never opens a popup when asked to be quiet', async () => {
+        const session = await signedIn();
+        await expect(session.getDriveToken({ quiet: true })).resolves.toBe(
+            'token-1'
+        );
+        session.forgetDriveToken();
+        await expect(
+            session.getDriveToken({ quiet: true })
+        ).rejects.toMatchObject({ problem: 'expired' });
+        expect(fb.reauthenticateWithPopup).not.toHaveBeenCalled();
+    });
+
     it('shares one popup between calls made together', async () => {
         const session = await signedIn();
         session.forgetDriveToken();

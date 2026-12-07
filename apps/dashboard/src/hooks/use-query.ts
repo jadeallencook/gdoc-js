@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useStore } from '@/components/app/store-provider';
-import type { LocalContentStore } from '@/lib/content/local-store';
+import type { ContentStore } from '@/lib/content/store';
 
 type State<T> =
     | { status: 'loading'; data?: undefined }
@@ -13,10 +13,10 @@ type State<T> =
 /**
  * Runs a store read, and runs it again when `deps` change or the store
  * changes. Keeps showing the last result while it reloads, so lists don't
- * flash.
+ * flash, and if a reload fails.
  */
 export function useQuery<T>(
-    read: (store: LocalContentStore) => Promise<T>,
+    read: (store: ContentStore) => Promise<T>,
     deps: unknown[]
 ): State<T> {
     const store = useStore();
@@ -39,14 +39,21 @@ export function useQuery<T>(
                 if (live) setState({ status: 'ready', data });
             })
             .catch((error: unknown) => {
+                // A failed reload keeps the last good result, so a screen
+                // with unsaved edits is never swapped for an error. The next
+                // save says what's wrong instead.
                 if (live)
-                    setState({
-                        status: 'error',
-                        error:
-                            error instanceof Error
-                                ? error
-                                : new Error(String(error)),
-                    });
+                    setState((previous) =>
+                        previous.status === 'ready'
+                            ? previous
+                            : {
+                                  status: 'error',
+                                  error:
+                                      error instanceof Error
+                                          ? error
+                                          : new Error(String(error)),
+                              }
+                    );
             });
         return () => {
             live = false;

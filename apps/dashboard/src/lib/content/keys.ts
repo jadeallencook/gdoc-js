@@ -49,3 +49,12 @@ export function keyProblem(
     if (new Set(taken).has(key)) return 'Another field already uses this name.';
     return null;
 }
+
+/** A random id like `field_3f9c0a1b2c4d`. Used for types, fields and entries. */
+export function newId(prefix: string): string {
+    const random =
+        typeof crypto !== 'undefined' && 'randomUUID' in crypto
+            ? crypto.randomUUID().replace(/-/g, '').slice(0, 12)
+            : Math.random().toString(36).slice(2, 14);
+    return `${prefix}_${random}`;
+}

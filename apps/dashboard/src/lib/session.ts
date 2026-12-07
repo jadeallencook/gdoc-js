@@ -11,9 +11,9 @@
  *   asks Google again with a popup when it's gone or old. With the account
  *   already chosen and consent already given, that popup closes on its own.
  *
- * Next step (the Sheets store): call `getDriveToken()` right before each
- * Drive or Sheets request, ideally from a click so the browser allows the
- * popup, and call `forgetDriveToken()` then retry once if Google answers 401.
+ * The Sheets store (`content/sheets-store.ts`) calls `getDriveToken()`
+ * right before each Drive or Sheets request (quietly unless the person just
+ * clicked), and calls `forgetDriveToken()` then retries once on a 401.
  *
  * No React or Next imports here, so tests and the store can use it directly.
  */
@@ -50,7 +50,13 @@ export interface Session {
 export const DRIVE_TOKEN_LIFETIME_MS = 55 * 60 * 1000;
 
 export type DriveTokenProblem =
-    'signed-out' | 'popup-blocked' | 'cancelled' | 'wrong-account' | 'no-token';
+    | 'signed-out'
+    | 'popup-blocked'
+    | 'cancelled'
+    | 'wrong-account'
+    | 'no-token'
+    /** No fresh token, and `quiet` said not to open a popup. */
+    | 'expired';
 
 /** Why `getDriveToken()` couldn't get a token. `problem` says what to tell the person. */
 export class DriveTokenError extends Error {
@@ -203,9 +209,15 @@ export async function signOut(): Promise<void> {
  * Uses the one from sign-in while it's fresh; otherwise opens a popup for
  * the same account. Calls made at the same time share one popup.
  *
+ * With `quiet`, it never opens a popup: it rejects with `expired` instead,
+ * so the UI can ask with a button (browsers block popups that don't come
+ * from a click).
+ *
  * @throws DriveTokenError
  */
-export function getDriveToken(): Promise<string> {
+export function getDriveToken(
+    options: { quiet?: boolean } = {}
+): Promise<string> {
     const user = firebaseAuth().currentUser;
     if (!user) return Promise.reject(new DriveTokenError('signed-out'));
     if (
@@ -215,6 +227,8 @@ export function getDriveToken(): Promise<string> {
     ) {
         return Promise.resolve(driveToken.value);
     }
+    if (options.quiet && !pendingToken)
+        return Promise.reject(new DriveTokenError('expired'));
     pendingToken ??= askAgain(user).finally(() => {
         pendingToken = null;
     });

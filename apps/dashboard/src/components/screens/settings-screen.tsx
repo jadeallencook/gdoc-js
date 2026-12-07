@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
+import { GoogleProblem, toastProblem } from '@/components/app/google-problem';
 import { PageHeader } from '@/components/app/page-header';
 import { useProject } from '@/components/app/project-context';
 import { PublishButton } from '@/components/app/publish-button';
@@ -24,7 +25,11 @@ import { Button } from '@/components/atoms/button';
 import { Input } from '@/components/atoms/input';
 import { Label } from '@/components/atoms/label';
 import { useQuery } from '@/hooks/use-query';
-import type { Project, ProjectSettings } from '@/lib/content/model';
+import {
+    sheetEditUrl,
+    type Project,
+    type ProjectSettings,
+} from '@/lib/content/model';
 import { whenEdited } from '@/lib/format';
 
 function Section({
@@ -73,6 +78,8 @@ export function SettingsScreen() {
                         projectId={project.id}
                         settings={settings.data}
                     />
+                ) : settings.status === 'error' ? (
+                    <GoogleProblem error={settings.error} />
                 ) : null}
                 <SheetSection project={project} />
                 <RemoveSection project={project} />
@@ -87,6 +94,8 @@ function DetailsSection({ project }: { project: Project }) {
     const [name, setName] = useState(project.name);
     const [siteUrl, setSiteUrl] = useState(project.siteUrl);
     const [error, setError] = useState('');
+    const [saveError, setSaveError] = useState<unknown>(null);
+    const [busy, setBusy] = useState(false);
     const dirty = name !== project.name || siteUrl !== project.siteUrl;
 
     return (
@@ -103,11 +112,22 @@ function DetailsSection({ project }: { project: Project }) {
                     if (!name.trim())
                         return setError('Give your project a name.');
                     setError('');
-                    await store.updateProject(project.id, {
-                        name: name.trim(),
-                        siteUrl: siteUrl.trim(),
-                    });
-                    toast.success('Project saved');
+                    setSaveError(null);
+                    setBusy(true);
+                    try {
+                        await store.updateProject(project.id, {
+                            name: name.trim(),
+                            siteUrl: siteUrl.trim(),
+                        });
+                        toast.success('Project saved', {
+                            description:
+                                'Your Google Sheet has the new name too.',
+                        });
+                    } catch (problem) {
+                        setSaveError(problem);
+                    } finally {
+                        setBusy(false);
+                    }
                 }}
             >
                 <div className="space-y-1.5">
@@ -141,8 +161,19 @@ function DetailsSection({ project }: { project: Project }) {
                         onChange={(e) => setSiteUrl(e.target.value)}
                     />
                 </div>
-                <Button type="submit" variant="outline" disabled={!dirty}>
-                    Save project
+                {saveError ? (
+                    <GoogleProblem
+                        error={saveError}
+                        retry={false}
+                        note="Your changes are still here."
+                    />
+                ) : null}
+                <Button
+                    type="submit"
+                    variant="outline"
+                    disabled={!dirty || busy}
+                >
+                    {busy ? 'Saving…' : 'Save project'}
                 </Button>
             </form>
         </Section>
@@ -160,6 +191,8 @@ function PublishingSection({
     const uid = useId();
     const [hook, setHook] = useState(settings.deployHookUrl);
     const [error, setError] = useState('');
+    const [saveError, setSaveError] = useState<unknown>(null);
+    const [busy, setBusy] = useState(false);
     const dirty = hook.trim() !== settings.deployHookUrl;
 
     return (
@@ -179,12 +212,20 @@ function PublishingSection({
                         return;
                     }
                     setError('');
-                    await store.saveSettings(projectId, {
-                        deployHookUrl: value,
-                    });
-                    toast.success(
-                        value ? 'Deploy hook saved' : 'Deploy hook removed'
-                    );
+                    setSaveError(null);
+                    setBusy(true);
+                    try {
+                        await store.saveSettings(projectId, {
+                            deployHookUrl: value,
+                        });
+                        toast.success(
+                            value ? 'Deploy hook saved' : 'Deploy hook removed'
+                        );
+                    } catch (problem) {
+                        setSaveError(problem);
+                    } finally {
+                        setBusy(false);
+                    }
                 }}
             >
                 <div className="space-y-1.5">
@@ -206,8 +247,10 @@ function PublishingSection({
                         className="text-sm text-muted-foreground"
                     >
                         Vercel, Netlify and Cloudflare Pages each give you one
-                        in your project’s settings. We encrypt it before saving
-                        it, so only gdoc.js can use it to start a build.
+                        in your project’s settings. We save it in your Google
+                        Drive as a private gdoc.js setting on the file, not in
+                        the sheet, so people who can view your sheet can’t see
+                        it.
                     </p>
                     {error ? (
                         <p
@@ -218,9 +261,20 @@ function PublishingSection({
                         </p>
                     ) : null}
                 </div>
+                {saveError ? (
+                    <GoogleProblem
+                        error={saveError}
+                        retry={false}
+                        note="Your deploy hook is still in the box."
+                    />
+                ) : null}
                 <div className="flex flex-wrap gap-3">
-                    <Button type="submit" variant="outline" disabled={!dirty}>
-                        Save deploy hook
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={!dirty || busy}
+                    >
+                        {busy ? 'Saving…' : 'Save deploy hook'}
                     </Button>
                     {settings.deployHookUrl && !dirty ? (
                         <PublishButton projectId={projectId} />
@@ -229,7 +283,9 @@ function PublishingSection({
             </form>
 
             <div className="mt-6 border-t pt-5">
-                <h3 className="text-sm font-medium">Recent publishes</h3>
+                <h3 className="text-sm font-medium">
+                    Recent publishes from this browser
+                </h3>
                 {settings.publishes.length === 0 ? (
                     <p className="mt-2 text-sm text-muted-foreground">
                         Nothing published yet.
@@ -271,6 +327,7 @@ function PublishingSection({
 }
 
 function SheetSection({ project }: { project: Project }) {
+    const sharing = useQuery((s) => s.getSharing(project.id), [project.id]);
     return (
         <Section
             id="sheet"
@@ -281,7 +338,16 @@ function SheetSection({ project }: { project: Project }) {
                 <dt className="text-muted-foreground">Name</dt>
                 <dd>{project.name} (gdoc.js)</dd>
                 <dt className="text-muted-foreground">Sharing</dt>
-                <dd>Anyone with the link can view. Only you can edit.</dd>
+                <dd>
+                    {sharing.status === 'loading'
+                        ? 'Checking…'
+                        : sharing.status === 'error' ||
+                            sharing.data === 'unknown'
+                          ? 'We couldn’t check just now.'
+                          : sharing.data === 'link'
+                            ? 'Anyone with the link can view. Only you can edit.'
+                            : 'Only you. Your site can’t read it yet: turn on the view-only link in Connect your site.'}
+                </dd>
                 <dt className="text-muted-foreground">Sheet ID</dt>
                 <dd>
                     <code className="font-mono text-[0.8125rem] break-all">
@@ -289,17 +355,16 @@ function SheetSection({ project }: { project: Project }) {
                     </code>
                 </dd>
             </dl>
-            <Button
-                variant="outline"
-                className="mt-5"
-                onClick={() =>
-                    toast('This would open your Google Sheet', {
-                        description:
-                            'In the real app this opens the sheet in Google Sheets, in a new tab. The prototype has no real sheet.',
-                    })
-                }
-            >
-                Open in Google Sheets <ExternalLinkIcon aria-hidden="true" />
+            <Button asChild variant="outline" className="mt-5">
+                <a
+                    href={sheetEditUrl(project.sheetId)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    Open in Google Sheets
+                    <span className="sr-only"> (opens in a new tab)</span>{' '}
+                    <ExternalLinkIcon aria-hidden="true" />
+                </a>
             </Button>
         </Section>
     );
@@ -340,7 +405,12 @@ function RemoveSection({ project }: { project: Project }) {
                         <AlertDialogAction
                             variant="destructive"
                             onClick={async () => {
-                                await store.removeProject(project.id);
+                                try {
+                                    await store.removeProject(project.id);
+                                } catch (problem) {
+                                    toastProblem(problem, store);
+                                    return;
+                                }
                                 toast.success(
                                     `${project.name} removed. Your sheet is still in your Drive.`
                                 );

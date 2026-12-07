@@ -5,15 +5,22 @@ import type {
     ProjectSettings,
     ProjectSummary,
     PublishRecord,
+    SharingState,
 } from './model';
 import { BLOG_POSTS, HOMEPAGE, seedProject } from './seed';
 import type { ContentStore, NewProjectInput } from './store';
-import { toKey, uniqueKey } from './keys';
+import { newId, toKey, uniqueKey } from './keys';
+
+export { newId };
 
 /**
  * The prototype's store: everything in one localStorage record. No
  * network calls. A short delay stands in for Google's round trip so
  * loading states are real.
+ *
+ * Signed-in people use `SheetsContentStore` (their own Google Drive). This
+ * one is kept for tests and as a reference for how the screens expect a
+ * store to behave.
  */
 
 interface Db {
@@ -24,14 +31,6 @@ interface Db {
 }
 
 const STORAGE_KEY = 'gdoc-dashboard:db:v1';
-
-export function newId(prefix: string): string {
-    const random =
-        typeof crypto !== 'undefined' && 'randomUUID' in crypto
-            ? crypto.randomUUID().replace(/-/g, '').slice(0, 12)
-            : Math.random().toString(36).slice(2, 14);
-    return `${prefix}_${random}`;
-}
 
 function seedDb(): Db {
     const { project, entries, settings } = seedProject();
@@ -115,6 +114,20 @@ export class LocalContentStore implements ContentStore {
     subscribe(listener: () => void): () => void {
         this.listeners.add(listener);
         return () => this.listeners.delete(listener);
+    }
+
+    refresh(): void {
+        this.cache = null;
+        for (const listener of this.listeners) listener();
+    }
+
+    /** The prototype has no real sheet, so it's always "shared". */
+    async getSharing(): Promise<SharingState> {
+        return this.wait('link');
+    }
+
+    async shareByLink(): Promise<void> {
+        return this.wait(undefined);
     }
 
     async listProjects(): Promise<ProjectSummary[]> {

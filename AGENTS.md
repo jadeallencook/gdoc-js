@@ -16,8 +16,8 @@ repo?"):
 - `packages/gdoc`: the library, published to npm later (name still open, see the notes).
 - `apps/dashboard`: a free, open-source alternative to Prismic. People sign in with Google and get
   friendly forms over Sheets in their own Drive; the library reads those sheets on their site.
-  Right now a prototype: real Google sign-in (Firebase Auth), content still mocked in the
-  browser. Its own `AGENTS.md` has its rules.
+  Real Google sign-in (Firebase Auth, `drive.file`), and each project is a Google Sheet in the
+  person's own Drive, written from the browser. Its own `AGENTS.md` has its rules.
 
 Read `documentation/` (library) and `apps/dashboard/documentation/` before starting. The product
 spec for the dashboard is in Jade's second-brain: `documentation/gdoc.js/gdoc.js Dashboard Spec.md`.
@@ -70,7 +70,7 @@ Pinned to match the community projects (Communalists, Fedbook, Techletariats), p
 | `packages/gdoc/src/`  | The library (table below)                                           |
 | `packages/gdoc/test/` | One test file per module, plus `smoke.test.ts` (real sheet, opt-in) |
 | `packages/gdoc/dist/` | Only `gdoc.min.js` (+ map) is committed; the rest is built          |
-| `apps/dashboard/`     | The dashboard prototype (see its `AGENTS.md`)                       |
+| `apps/dashboard/`     | The dashboard (see its `AGENTS.md`)                                 |
 | `index.html`          | Library demo page against the public v1 demo sheet                  |
 | `dist/gdoc.min.js`    | Compat copy of the drop-in build for links to master's old path     |
 | `documentation/`      | Library notes and decisions                                         |

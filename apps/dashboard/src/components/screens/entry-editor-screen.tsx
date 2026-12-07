@@ -13,6 +13,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { EntryPreview } from '@/components/app/entry-preview';
+import { GoogleProblem, toastProblem } from '@/components/app/google-problem';
 import { PageHeader } from '@/components/app/page-header';
 import { useProject } from '@/components/app/project-context';
 import { LoadingBlock, NotFoundPanel } from '@/components/app/states';
@@ -69,11 +70,7 @@ export function EntryEditorScreen({
     if (entries.status === 'loading')
         return <LoadingBlock label="Loading the entry" />;
     if (entries.status === 'error')
-        return (
-            <p role="alert">
-                We couldn’t load this entry. Try reloading the page.
-            </p>
-        );
+        return <GoogleProblem error={entries.error} />;
 
     const entry = single
         ? entries.data[0]
@@ -129,8 +126,10 @@ function EntryForm({
     const [savedAt, setSavedAt] = useState(entry?.updatedAt);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState(false);
+    const [saveError, setSaveError] = useState<unknown>(null);
     const [view, setView] = useState<'edit' | 'preview'>('edit');
     const summaryRef = useRef<HTMLDivElement>(null);
+    const saveErrorRef = useRef<HTMLDivElement>(null);
 
     const dirty = JSON.stringify(values) !== saved;
     const listHref = `/projects/${project.id}/types/${type.id}`;
@@ -165,10 +164,21 @@ function EntryForm({
             return;
         }
         setBusy(true);
-        const result = await store.saveEntry(project.id, type.id, {
-            id: entry?.id,
-            values,
-        });
+        setSaveError(null);
+        let result: Entry;
+        try {
+            result = await store.saveEntry(project.id, type.id, {
+                id: entry?.id,
+                values,
+            });
+        } catch (error) {
+            // Keep everything they typed; say what happened and how to fix it.
+            setBusy(false);
+            setSaveError(error);
+            setView('edit');
+            requestAnimationFrame(() => saveErrorRef.current?.focus());
+            return;
+        }
         setBusy(false);
         setSaved(JSON.stringify(values));
         setSavedAt(result.updatedAt);
@@ -182,7 +192,12 @@ function EntryForm({
 
     async function remove() {
         if (!entry) return;
-        await store.deleteEntry(project.id, type.id, entry.id);
+        try {
+            await store.deleteEntry(project.id, type.id, entry.id);
+        } catch (error) {
+            toastProblem(error, store);
+            return;
+        }
         toast.success(`Deleted “${entryTitle(type, entry)}”`);
         router.push(listHref);
     }
@@ -263,6 +278,15 @@ function EntryForm({
 
             <div className="mt-6 grid gap-8 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
                 <div className={cn(view === 'preview' && 'hidden lg:block')}>
+                    {saveError ? (
+                        <GoogleProblem
+                            ref={saveErrorRef}
+                            error={saveError}
+                            retry={false}
+                            note="Your changes are still here. Press Save to try again."
+                            className="mb-6"
+                        />
+                    ) : null}
                     {errorList.length > 0 ? (
                         <div
                             ref={summaryRef}
@@ -324,12 +348,14 @@ function EntryForm({
                         aria-live="polite"
                     >
                         {busy
-                            ? 'Saving…'
-                            : dirty
-                              ? 'Unsaved changes'
-                              : savedAt
-                                ? 'All changes saved'
-                                : ''}
+                            ? 'Saving to your Google Sheet…'
+                            : saveError
+                              ? 'Not saved yet'
+                              : dirty
+                                ? 'Unsaved changes'
+                                : savedAt
+                                  ? 'All changes saved'
+                                  : ''}
                     </p>
                     {entry && !single ? (
                         <AlertDialog>

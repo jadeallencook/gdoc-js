@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
+import { GoogleProblem } from '@/components/app/google-problem';
 import { PageHeader } from '@/components/app/page-header';
 import { EmptyState, LoadingBlock } from '@/components/app/states';
 import { Button } from '@/components/atoms/button';
@@ -34,9 +35,7 @@ export function ProjectsScreen() {
                 {projects.status === 'loading' ? (
                     <LoadingBlock label="Loading your projects" />
                 ) : projects.status === 'error' ? (
-                    <p role="alert">
-                        We couldn’t load your projects. Try reloading the page.
-                    </p>
+                    <GoogleProblem error={projects.error} />
                 ) : projects.data.length === 0 ? (
                     <EmptyState
                         icon={<FileSpreadsheetIcon />}
@@ -84,17 +83,13 @@ export function ProjectsScreen() {
                                             : 'No site address yet'}
                                     </p>
                                     <p className="mt-auto pt-6 text-sm text-muted-foreground">
-                                        {plural(
-                                            project.typeCount,
-                                            'content type'
-                                        )}{' '}
-                                        ·{' '}
-                                        {plural(
-                                            project.entryCount,
-                                            'entry',
-                                            'entries'
-                                        )}{' '}
-                                        · Edited {whenEdited(project.updatedAt)}
+                                        {project.typeCount === null ||
+                                        project.entryCount === null
+                                            ? 'We couldn’t read this sheet just now'
+                                            : `${plural(project.typeCount, 'content type')} · ${plural(project.entryCount, 'entry', 'entries')}`}
+                                        {project.updatedAt
+                                            ? ` · Edited ${whenEdited(project.updatedAt)}`
+                                            : ''}
                                     </p>
                                 </Link>
                             </li>
