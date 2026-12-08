@@ -49,7 +49,7 @@ export function PublishButton({
                     setBusy(false);
                 }
                 if (result.ok)
-                    toast.success('Sent to your host', {
+                    toast.success('Rebuild started', {
                         description: `${result.message} Your host usually has it live in a minute or two.`,
                     });
                 else
