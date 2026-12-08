@@ -160,3 +160,21 @@ From a security review (full findings in Jade's second-brain).
   rebuilds; rotate it in the host's settings if it leaks.
 - **Dependencies:** a `pnpm-workspace.yaml` override moves `@grpc/grpc-js` (pulled in by Firestore,
   never loaded) past GHSA-m9gg-hp2v-232j. Remove it once `firebase` pins a fixed version.
+
+## Privacy policy and terms (2026-12-08)
+
+- `/privacy` and `/terms` (`src/app/privacy`, `src/app/terms`, shared frame in
+  `src/components/app/legal.tsx`). Linked from the footer and under the sign-in button. They set
+  `robots: index` because Google's OAuth consent screen review needs public pages; the rest of the
+  app stays `noindex`. There is no sitemap in the app.
+- Contact email `jadeallencook@protonmail.com`, the same one the /games/*/privacy pages on
+  jadeallencook.com use (`src/components/nav-links.ts` there). Operator is Jade Allen Cook, no
+  company entity. Effective date 2026-12-08 (`EFFECTIVE_DATE` in `legal.tsx`).
+- Every claim in the policy matches code: `drive.file` only (`firebase-config.ts`), app properties
+  (`sheets-store.ts`), token in `sessionStorage` (`token-store.ts`), Publish POST with no cookies or
+  referrer, no analytics anywhere. "Remove project" only drops the tag; the sheet stays in Drive.
+  Change the policy whenever one of these changes.
+- **Console step for Jade:** Google Cloud console > Google Auth Platform > Branding (OAuth consent
+  screen), project `gdoc-72a00`. Home page `https://www.gdoc.dev`, Privacy policy
+  `https://www.gdoc.dev/privacy`, Terms of service `https://www.gdoc.dev/terms`, authorized domain
+  `gdoc.dev` (may need verifying in Search Console). Needed before leaving Testing mode.
