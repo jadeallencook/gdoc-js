@@ -109,7 +109,7 @@ Script tag options: `data-sheet` (ID or URL), `data-tab`, `data-cache="false"`, 
   or the npm build at the Phase 2 release.
 - **`@master` is mutable** (security review, 2026-12-08): every site on that URL runs whatever is
   on `master` next, so one bad push reaches all of them. jsDelivr also caches `@master` for up to
-  a week, so a fix is slow to land. There are no release tags yet. **Release step** (needs Jade's
+  a week, so a fix is slow to land. **v2.0.0 released 2026-12-08** (Jade approved): the dashboard snippet is pinned to `@v2.0.0` with SRI. **Release step** (needs Jade's
   go-ahead, since tags are permanent and public):
   1. `pnpm build`, then tag the commit: `git tag v2.0.0 && git push origin v2.0.0`.
   2. Hash the file jsDelivr serves for that tag:

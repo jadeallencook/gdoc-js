@@ -25,7 +25,7 @@ This file covers how the app works today.
 ## Not real yet
 
 - The Astro loader in the snippets doesn't exist yet (library Phase 3).
-- The script `src` points at jsDelivr's `gh/jadeallencook/gdoc-js@master/packages/gdoc/dist/gdoc.min.js`.
+- The script `src` points at jsDelivr's `gh/jadeallencook/gdoc-js@v2.0.0/packages/gdoc/dist/gdoc.min.js`, with `integrity` (sha384) and `crossorigin="anonymous"`. A new library build means a new tag and hash (`SCRIPT_VERSION` / `SCRIPT_INTEGRITY` in `snippets.ts`).
   Switch to a version tag or npm at the library's Phase 2 release.
 - Publish sends a `POST` to the deploy hook from the browser with `mode: 'no-cors'`. Hosts don't
   allow a browser to read their answer, so we can say "we asked your host", not "it worked".

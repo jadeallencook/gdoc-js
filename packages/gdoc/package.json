@@ -1,6 +1,6 @@
 {
     "name": "gdoc",
-    "version": "2.0.0-alpha.0",
+    "version": "2.0.0",
     "description": "Use a Google Sheet as the CMS for a static site. Add an attribute, publish the sheet, done.",
     "type": "module",
     "main": "./dist/index.cjs",
