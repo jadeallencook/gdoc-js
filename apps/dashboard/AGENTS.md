@@ -53,25 +53,27 @@ the library as `gdoc` (`workspace:*`). Next 16 is newer than most training data:
 
 ## Layout
 
-| Path                                    | What                                                      |
-| --------------------------------------- | --------------------------------------------------------- |
-| `src/lib/content/model.ts`              | Projects, content types, fields, entries                  |
-| `src/lib/content/store.ts`              | `ContentStore`, the interface every screen uses           |
-| `src/lib/content/sheets-store.ts`       | The real store: Google Sheets in the person's Drive       |
-| `src/lib/content/local-store.ts`        | The old prototype store (localStorage), kept for tests    |
-| `src/lib/google/api.ts`                 | `fetch` client, 401 retry, `GoogleApiError`, plain copy   |
-| `src/lib/google/requests.ts`            | Every Drive and Sheets request as data, and the reader    |
-| `src/lib/google/fake-google.ts`         | In-memory Drive, Sheets and gviz, for tests only          |
-| `src/lib/content/sheet-layout.ts`       | How a project becomes tabs, columns, rows and `_gdoc`     |
-| `src/lib/content/snippets.ts`           | "Connect your site" code                                  |
-| `src/lib/content/validate.ts`           | Entry checks; URL rules match the library's `safeUrl()`   |
-| `src/lib/content/seed.ts`               | The starter types, and the demo project for tests         |
-| `src/lib/firebase-config.ts`            | Firebase web config (public) and the `drive.file` scope   |
-| `src/lib/session.ts`                    | Firebase Google sign-in, session, `getDriveToken()`       |
-| `src/components/screens/`               | One client component per screen                           |
-| `src/components/app/`                   | Shell, shared pieces (preview, field inputs, code blocks) |
-| `src/components/app/google-problem.tsx` | Error panel, "Reconnect to Google", `toastProblem()`      |
-| `src/app/`                              | Routes; pages are thin and pass params to screens         |
+| Path                                    | What                                                                                                                                     |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/content/model.ts`              | Projects, content types, fields, entries                                                                                                 |
+| `src/lib/content/store.ts`              | `ContentStore`, the interface every screen uses                                                                                          |
+| `src/lib/content/sheets-store.ts`       | The real store: Google Sheets in the person's Drive                                                                                      |
+| `src/lib/content/local-store.ts`        | The old prototype store (localStorage), kept for tests                                                                                   |
+| `src/lib/google/api.ts`                 | `fetch` client, 401 retry, `GoogleApiError`, plain copy                                                                                  |
+| `src/lib/google/requests.ts`            | Every Drive and Sheets request as data, and the reader                                                                                   |
+| `src/lib/google/fake-google.ts`         | In-memory Drive, Sheets and gviz, for tests only                                                                                         |
+| `src/lib/content/sheet-layout.ts`       | How a project becomes tabs, columns, rows and `_gdoc`                                                                                    |
+| `src/lib/content/snippets.ts`           | "Connect your site" code                                                                                                                 |
+| `src/lib/content/validate.ts`           | Entry checks; URL rules match the library's `safeUrl()`                                                                                  |
+| `src/lib/content/seed.ts`               | The starter types, and the demo project for tests                                                                                        |
+| `src/lib/firebase-config.ts`            | Firebase web config (public) and the `drive.file` scope                                                                                  |
+| `src/lib/build-info.ts`                 | Short commit hash + GitHub link for the footer                                                                                           |
+| `src/lib/session.ts`                    | Firebase Google sign-in, session, `getDriveToken()`                                                                                      |
+| `src/components/app/site-footer.tsx`    | Footer: `gdoc.js · Build <hash>`; `next.config.ts` sets `NEXT_PUBLIC_COMMIT_SHA` from `VERCEL_GIT_COMMIT_SHA`, else `git rev-parse HEAD` |
+| `src/components/screens/`               | One client component per screen                                                                                                          |
+| `src/components/app/`                   | Shell, shared pieces (preview, field inputs, code blocks)                                                                                |
+| `src/components/app/google-problem.tsx` | Error panel, "Reconnect to Google", `toastProblem()`                                                                                     |
+| `src/app/`                              | Routes; pages are thin and pass params to screens                                                                                        |
 
 `src/lib/` has no React or Next imports, so the store and its tests run without a browser.
 
