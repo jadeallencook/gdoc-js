@@ -113,6 +113,15 @@ describe('snippets', () => {
         );
     });
 
+    it('pins the script to a release tag with SRI', () => {
+        const tag = scriptTag(project, HOMEPAGE);
+        expect(tag).toContain('@v2.0.0/packages/gdoc/dist/gdoc.min.js');
+        expect(tag).not.toContain('@master');
+        expect(tag).toMatch(
+            /integrity="sha384-[A-Za-z0-9+/=]+" crossorigin="anonymous"/
+        );
+    });
+
     it('binds single types directly and lists with gdoc-each', () => {
         const home = htmlSnippet(HOMEPAGE, true);
         expect(home).toContain('<h1 gdoc="headline">');

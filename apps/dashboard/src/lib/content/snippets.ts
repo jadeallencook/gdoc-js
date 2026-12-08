@@ -14,24 +14,22 @@ import type { ContentType, Field, Project } from './model';
 
 /**
  * The drop-in build, served by jsDelivr from the committed file in the
- * monorepo (packages/gdoc/dist). It resolves once the v2 PR merges into
- * master; before that, the same path works from the fork's `v2` branch
- * (gh/jadeallencook-assistant/gdoc-js@v2/...). Switch to a version tag or
- * the npm build at the Phase 2 release.
- *
- * `@master` is mutable: every site using it runs whatever lands on master.
- * Once a release tag exists, pin it here and add `integrity` and
- * `crossorigin` to `scriptTag()` (release steps in the library's V2 notes).
+ * monorepo (packages/gdoc/dist), pinned to a release tag. Tags never move:
+ * a new build is a new tag and a new SRI hash, so sites keep running the
+ * exact file they installed (release steps in the library's V2 notes).
  */
-export const SCRIPT_SRC =
-    'https://cdn.jsdelivr.net/gh/jadeallencook/gdoc-js@master/packages/gdoc/dist/gdoc.min.js';
+export const SCRIPT_VERSION = 'v2.0.0';
+export const SCRIPT_SRC = `https://cdn.jsdelivr.net/gh/jadeallencook/gdoc-js@${SCRIPT_VERSION}/packages/gdoc/dist/gdoc.min.js`;
+/** sha384 of packages/gdoc/dist/gdoc.min.js at the tag. */
+export const SCRIPT_INTEGRITY =
+    'sha384-uN4MyY6O3nMsfzEzYSZUMRfAmy7Hq0XWgYnBRbDF7rtLbdSJ4OKDEvgbSEFMV4js';
 
 const escapeAttr = (value: string) =>
     value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 export function scriptTag(project: Project, pageType?: ContentType): string {
     const tab = pageType ? ` data-tab="${escapeAttr(pageType.key)}"` : '';
-    return `<script src="${SCRIPT_SRC}" data-sheet="${escapeAttr(project.sheetId)}"${tab} defer></script>`;
+    return `<script src="${SCRIPT_SRC}" integrity="${SCRIPT_INTEGRITY}" crossorigin="anonymous" data-sheet="${escapeAttr(project.sheetId)}"${tab} defer></script>`;
 }
 
 function fieldMarkup(
