@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { GeistMono } from 'geist/font/mono';
 import { GeistSans } from 'geist/font/sans';
 
+import { SiteFooter } from '@/components/app/site-footer';
 import { StoreProvider } from '@/components/app/store-provider';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/atoms/sonner';
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
                             Skip to content
                         </a>
                         {children}
+                        <SiteFooter />
                         <Toaster position="bottom-center" />
                     </StoreProvider>
                 </ThemeProvider>
