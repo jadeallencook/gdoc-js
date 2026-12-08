@@ -19,6 +19,27 @@ import {
 const LINK = /^(https?:\/\/|mailto:|tel:|\/|#)/i;
 const IMAGE = /^(https?:\/\/|\/)/i;
 
+/**
+ * A deploy hook must be a plain https:// address: no other scheme, and no
+ * user name or password in it. Checked when it's saved and again before
+ * Publish sends to it, since the saved value comes back from Drive.
+ */
+export function deployHookProblem(url: string): string | null {
+    const value = url.trim();
+    if (!value) return null;
+    let parsed: URL;
+    try {
+        parsed = new URL(value);
+    } catch {
+        return 'Deploy hooks start with https://';
+    }
+    if (parsed.protocol !== 'https:' || !parsed.hostname)
+        return 'Deploy hooks start with https://';
+    if (parsed.username || parsed.password)
+        return 'Leave out any user name or password.';
+    return null;
+}
+
 export function urlProblem(url: string, kind: 'href' | 'src'): string | null {
     const value = url.trim();
     if (!value) return null;

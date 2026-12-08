@@ -63,6 +63,7 @@ import {
 } from './sheet-layout';
 import type { ContentStore, NewProjectInput } from './store';
 import type { StorageLike } from './local-store';
+import { deployHookProblem } from './validate';
 
 /**
  * The real store: each project is a Google Sheet in the signed-in person's
@@ -696,6 +697,11 @@ export class SheetsContentStore implements ContentStore {
         patch: Pick<ProjectSettings, 'deployHookUrl'>
     ): Promise<ProjectSettings> {
         const hook = patch.deployHookUrl.trim();
+        const problem = deployHookProblem(hook);
+        if (problem)
+            throw new GoogleApiError('invalid', 'deploy hook is not https', {
+                userMessage: problem,
+            });
         if (hook && !fitsAppProperty(PROP_HOOK, hook))
             throw tooLong('deploy hook');
         await this.google(
@@ -713,15 +719,25 @@ export class SheetsContentStore implements ContentStore {
         let record: PublishRecord;
         if (!deployHookUrl) {
             record = { at, ok: false, message: 'Add a deploy hook first.' };
+        } else if (deployHookProblem(deployHookUrl)) {
+            record = {
+                at,
+                ok: false,
+                message:
+                    'Your deploy hook isn’t an https:// address. Check it in Settings.',
+            };
         } else {
             const doFetch =
                 this.options.fetch ?? ((...args) => globalThis.fetch(...args));
             try {
                 // Hosts don't allow reading the answer from a browser
                 // (CORS), so we can send the request but not see the reply.
+                // No cookies and no Referer: the host only needs the POST.
                 await doFetch(deployHookUrl, {
                     method: 'POST',
                     mode: 'no-cors',
+                    credentials: 'omit',
+                    referrerPolicy: 'no-referrer',
                 });
                 record = {
                     at,

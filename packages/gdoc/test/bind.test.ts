@@ -128,6 +128,61 @@ describe('bindAll', () => {
     });
 });
 
+describe('elements a value must never reach', () => {
+    it.each([
+        ['<script gdoc="x"></script>', 'script'],
+        ['<style gdoc="x"></style>', 'style'],
+        [
+            '<meta http-equiv="refresh" gdoc="x" content="600">',
+            'meta[http-equiv]',
+        ],
+    ])('refuses text in %s and warns', (markup, selector) => {
+        html(markup);
+        const warn = vi.fn();
+        const before = $(selector).outerHTML;
+        bindElement($(selector), { x: 'alert(1)' }, warn);
+        expect($(selector).outerHTML).toBe(before);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('refused'));
+    });
+
+    it.each([
+        ['<script gdoc-src="u"></script>', 'script', 'src'],
+        ['<base gdoc-href="u">', 'base', 'href'],
+        ['<link rel="stylesheet" gdoc-href="u">', 'link', 'href'],
+        ['<link rel="preload stylesheet" gdoc-href="u">', 'link', 'href'],
+        ['<link rel="import" gdoc-href="u">', 'link', 'href'],
+    ])('refuses a URL on %s, even an https one', (markup, selector, attr) => {
+        html(markup);
+        const warn = vi.fn();
+        bindElement($(selector), { u: 'https://cdn.example/x' }, warn);
+        expect($(selector).hasAttribute(attr)).toBe(false);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('refused'));
+    });
+
+    it('still sets the href of an icon <link> and text of an ordinary <meta>', () => {
+        html(
+            '<link rel="icon" gdoc-href="u" href="/old.png">' +
+                '<meta name="description" gdoc="d" content="old">'
+        );
+        const row = { u: '/new.png', d: 'New' };
+        bindElement($('link'), row);
+        bindElement($('meta'), row);
+        expect($('link').getAttribute('href')).toBe('/new.png');
+        expect($('meta').getAttribute('content')).toBe('New');
+    });
+
+    it('never fills a <script> inside a gdoc-each template', () => {
+        html(
+            '<ul><template gdoc-each="t"><li><span gdoc="x"></span>' +
+                '<script gdoc="x"></script></li></template></ul>'
+        );
+        renderEach($('template'), [{ x: 'window.__pwned = 1' }]);
+        const script = document.querySelector('li script')!;
+        expect(script.textContent).toBe('');
+        expect($('li span').textContent).toBe('window.__pwned = 1');
+    });
+});
+
 describe('renderEach', () => {
     const rows = [
         { name: 'Tea', price: '$3', url: '/tea' },

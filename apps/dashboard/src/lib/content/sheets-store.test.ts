@@ -683,6 +683,54 @@ describe('sheets store', () => {
                 deployHookUrl: `https://${'x'.repeat(130)}`,
             })
         ).rejects.toMatchObject({ problem: 'invalid' });
+        for (const bad of [
+            'http://api.vercel.com/hook',
+            'javascript:alert(1)',
+            'https://user:pass@example.com/hook',
+            'not a url',
+        ]) {
+            await expect(
+                store.saveSettings(project.id, { deployHookUrl: bad })
+            ).rejects.toMatchObject({ problem: 'invalid' });
+        }
+        expect(google.file(project.id).appProperties.hook).toBe(hook);
+    });
+
+    it('sends no cookies or referrer to the deploy hook, and skips a bad one', async () => {
+        const google = new FakeGoogle();
+        const sent: RequestInit[] = [];
+        const store = new SheetsContentStore({
+            getToken: async () => 'good',
+            forgetToken: vi.fn(),
+            fetch: (input, init) => {
+                if (!String(input).includes('googleapis.com'))
+                    sent.push(init ?? {});
+                return google.fetch(input, init);
+            },
+            storage: new MemoryStorage(),
+        });
+        const project = await store.createProject({
+            name: 'P',
+            siteUrl: '',
+            template: 'blank',
+        });
+        await store.saveSettings(project.id, {
+            deployHookUrl:
+                'https://api.vercel.com/v1/integrations/deploy/prj_abc/xyz',
+        });
+        expect((await store.publish(project.id)).ok).toBe(true);
+        expect(sent).toHaveLength(1);
+        expect(sent[0]).toMatchObject({
+            method: 'POST',
+            credentials: 'omit',
+            referrerPolicy: 'no-referrer',
+        });
+
+        // A value saved some other way is checked again before sending.
+        google.file(project.id).appProperties.hook = 'http://insecure.example';
+        const record = await store.publish(project.id);
+        expect(record.ok).toBe(false);
+        expect(google.hooks).not.toContain('http://insecure.example/');
     });
 
     it('keeps cached reads briefly and tells screens about changes', async () => {

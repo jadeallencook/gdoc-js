@@ -1,7 +1,7 @@
 import type { Row } from './csv';
 import { ATTR, type BindExtension } from './bind';
 import { load, type LoadOptions, type LoadResult } from './load';
-import { safeUrl, type UrlKind } from './url';
+import { refusesText, refusesUrl, safeUrl, type UrlKind } from './url';
 
 /**
  * v1 compatibility layer (gDoc.js 1.x, the Tabletop.js era, 2016).
@@ -39,15 +39,32 @@ const URL_ATTRS: Record<string, UrlKind> = {
     background: 'src',
 };
 const VALID_NAME = /^[a-z][a-z0-9_.:-]*$/;
-// Event handlers and attributes that take HTML or a URL list.
-const BLOCKED = /^(on|srcdoc$|srcset$|imagesrcset$|gdoc)/;
+// Event handlers, attributes that take HTML or a URL list, and attributes
+// that change what an element does (`http-equiv` turns a <meta> into a
+// redirect, `attributename` points an SVG animation at `href`, `is`
+// upgrades to a custom element, `rel` can turn a <link> into a stylesheet).
+const BLOCKED =
+    /^(on|srcdoc$|srcset$|imagesrcset$|gdoc|http-equiv$|attributename$|is$|rel$|xmlns)/;
+// SVG animation elements can rewrite any attribute, `href` included.
+const ANIMATION = new Set([
+    'animate',
+    'set',
+    'animatemotion',
+    'animatetransform',
+]);
+
+const lowerName = (el: Element) => el.localName.toLowerCase();
 
 /**
  * Sets an attribute from a v1 `key:attr` column, if it's allowed.
  * Returns false (and leaves the element alone) when it isn't.
  *
- * Refused: `on*` handlers, `srcdoc`, `srcset`, `gdoc*`, invalid names, and
- * unsafe URLs in URL attributes. `style` is allowed, as in v1.
+ * Refused: `on*` handlers, `srcdoc`, `srcset`, `gdoc*`, `http-equiv`,
+ * `attributename`, `is`, `rel`, `xmlns*`, invalid names, unsafe URLs in URL
+ * attributes, and any attribute on `<script>`, `<style>`, `<base>`, `<meta
+ * http-equiv>`, stylesheet `<link>` or SVG animation elements. `style` is
+ * allowed, as in v1 (it can restyle the page, but not run script); turn the
+ * compat layer off with `data-compat="false"` if sheet editors shouldn't.
  */
 export function setV1Attribute(
     el: Element,
@@ -56,6 +73,8 @@ export function setV1Attribute(
 ): boolean {
     const attr = name.trim().toLowerCase();
     if (!VALID_NAME.test(attr) || BLOCKED.test(attr)) return false;
+    if (refusesText(el) || refusesUrl(el) || ANIMATION.has(lowerName(el)))
+        return false;
     const kind = URL_ATTRS[attr];
     if (kind) {
         const url = safeUrl(value, kind);
