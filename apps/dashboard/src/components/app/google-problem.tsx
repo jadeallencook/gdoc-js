@@ -18,9 +18,12 @@ import { useStore } from './store-provider';
  * reloads every open screen. Resolves to an error message, or null when it
  * worked or the person closed the window.
  */
-export async function reconnect(store: ContentStore): Promise<string | null> {
+export async function reconnect(
+    store: ContentStore,
+    consent = false
+): Promise<string | null> {
     try {
-        await getDriveToken();
+        await getDriveToken({ consent });
         store.refresh();
         return null;
     } catch (error) {
@@ -29,7 +32,7 @@ export async function reconnect(store: ContentStore): Promise<string | null> {
     }
 }
 
-function ReconnectButton() {
+function ReconnectButton({ consent }: { consent: boolean }) {
     const store = useStore();
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState<string | null>(null);
@@ -41,12 +44,12 @@ function ReconnectButton() {
                 disabled={busy}
                 onClick={async () => {
                     setBusy(true);
-                    setMessage(await reconnect(store));
+                    setMessage(await reconnect(store, consent));
                     setBusy(false);
                 }}
             >
                 <GoogleIcon className="size-4" />
-                {busy ? 'Waiting for Google…' : 'Reconnect to Google'}
+                {busy ? 'Waiting for Google…' : 'Sign in again'}
             </Button>
             {message ? (
                 <p className="basis-full text-sm" role="status">
@@ -59,7 +62,7 @@ function ReconnectButton() {
 
 /**
  * What went wrong talking to Google, in plain words, with the one button
- * that fixes it: "Reconnect to Google" or "Try again". Use `note` to say
+ * that fixes it: "Sign in again" or "Try again". Use `note` to say
  * what's safe, like "Your changes are still here."
  */
 export function GoogleProblem({
@@ -101,7 +104,7 @@ export function GoogleProblem({
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
                 {copy.reconnect ? (
-                    <ReconnectButton />
+                    <ReconnectButton consent={copy.consent ?? false} />
                 ) : retry ? (
                     <Button
                         type="button"
@@ -124,11 +127,13 @@ export function toastProblem(error: unknown, store: ContentStore): void {
         ...(copy.reconnect
             ? {
                   action: {
-                      label: 'Reconnect to Google',
+                      label: 'Sign in again',
                       onClick: () => {
-                          void reconnect(store).then((message) => {
-                              if (message) toast.error(message);
-                          });
+                          void reconnect(store, copy.consent).then(
+                              (message) => {
+                                  if (message) toast.error(message);
+                              }
+                          );
                       },
                   },
               }

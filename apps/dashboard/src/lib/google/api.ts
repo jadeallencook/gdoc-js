@@ -12,8 +12,14 @@ import { DriveTokenError } from '../session';
 export type GoogleProblem =
     /** We need the person to OK Google access again (expired token, popup). */
     | 'reconnect'
-    /** Google said no: not their file, or an admin setting blocks it. */
+    /** We have a token, but it doesn't carry `drive.file` (the box was unticked). */
+    | 'missing-scope'
+    /** Drive or Sheets isn't switched on in our Google Cloud project. Not the person's to fix. */
+    | 'api-disabled'
+    /** Google said no to one specific file: not one gdoc.js made. */
     | 'forbidden'
+    /** Google said no to something else, like listing projects. */
+    | 'denied'
     /** Their Workspace admin doesn't allow sharing outside the organization. */
     | 'sharing-blocked'
     /** The file is gone or in the trash. */
@@ -77,7 +83,7 @@ interface GoogleErrorBody {
         message?: string;
         status?: string;
         errors?: { reason?: string }[];
-        details?: { reason?: string }[];
+        details?: { reason?: string; metadata?: Record<string, string> }[];
     };
 }
 
@@ -94,15 +100,59 @@ const RATE_REASONS = new Set([
     'RATE_LIMIT_EXCEEDED',
 ]);
 
-/** Maps Google's error response to a `GoogleApiError`. */
-export function toGoogleError(status: number, body: unknown): GoogleApiError {
+const API_DISABLED_REASONS = new Set([
+    'accessNotConfigured',
+    'SERVICE_DISABLED',
+    'API_DISABLED',
+]);
+const FILE_REASONS = new Set([
+    'insufficientFilePermissions',
+    'appNotAuthorizedToFile',
+    'forbiddenForNonFile',
+]);
+const SCOPE_REASONS = new Set([
+    'insufficientPermissions',
+    'ACCESS_TOKEN_SCOPE_INSUFFICIENT',
+]);
+
+/** True when the URL points at one file (`/files/<id>`, `/spreadsheets/<id>`), not a list or create. */
+function targetsOneFile(url: string | undefined): boolean {
+    return !!url && /\/(files|spreadsheets)\/[^/?:]+/.test(url);
+}
+
+/**
+ * Maps Google's error response to a `GoogleApiError`. Pass the request URL so
+ * a 403 on one file can be told apart from a 403 on a list.
+ */
+export function toGoogleError(
+    status: number,
+    body: unknown,
+    url?: string
+): GoogleApiError {
     const error = (body as GoogleErrorBody | null)?.error;
-    const reason =
-        error?.errors?.[0]?.reason ?? error?.details?.[0]?.reason ?? undefined;
+    const reasons = [
+        ...(error?.errors ?? []).map((e) => e.reason),
+        ...(error?.details ?? []).map((d) => d.reason),
+    ].filter((r): r is string => !!r);
+    const reason = reasons[0];
     const message = error?.message ?? `Google answered ${status}`;
     const options = { status, ...(reason ? { reason } : {}) };
     if (status === 401)
         return new GoogleApiError('reconnect', message, options);
+    if (status === 403 || status === 400) {
+        const disabled = reasons.find((r) => API_DISABLED_REASONS.has(r));
+        if (disabled)
+            return new GoogleApiError('api-disabled', message, {
+                ...options,
+                reason: disabled,
+            });
+        const scope = reasons.find((r) => SCOPE_REASONS.has(r));
+        if (scope || /insufficient authentication scopes/i.test(message))
+            return new GoogleApiError('missing-scope', message, {
+                ...options,
+                reason: scope ?? 'insufficientPermissions',
+            });
+    }
     if (status === 404)
         return new GoogleApiError('not-found', message, options);
     if (status === 429 || (reason && RATE_REASONS.has(reason)))
@@ -110,7 +160,13 @@ export function toGoogleError(status: number, body: unknown): GoogleApiError {
     if (status === 403 && reason && SHARING_REASONS.has(reason))
         return new GoogleApiError('sharing-blocked', message, options);
     if (status === 403)
-        return new GoogleApiError('forbidden', message, options);
+        return new GoogleApiError(
+            targetsOneFile(url) || (reason && FILE_REASONS.has(reason))
+                ? 'forbidden'
+                : 'denied',
+            message,
+            options
+        );
     if (status >= 500) return new GoogleApiError('server', message, options);
     return new GoogleApiError('invalid', message, options);
 }
@@ -159,7 +215,7 @@ export function createGoogleClient(options: GoogleClientOptions): GoogleClient {
                 body = null;
             }
         }
-        if (!response.ok) throw toGoogleError(response.status, body);
+        if (!response.ok) throw toGoogleError(response.status, body, req.url);
         return body as T;
     };
 }
@@ -167,8 +223,10 @@ export function createGoogleClient(options: GoogleClientOptions): GoogleClient {
 export interface ProblemCopy {
     title: string;
     body: string;
-    /** Show a "Reconnect to Google" button. */
+    /** Show a "Sign in again" button. */
     reconnect: boolean;
+    /** The sign-in must ask for `drive.file` again (prompt=consent). */
+    consent?: boolean;
 }
 
 /**
@@ -181,7 +239,7 @@ export function describeProblem(error: unknown): ProblemCopy {
             case 'popup-blocked':
                 return {
                     title: 'Your browser blocked the Google window',
-                    body: 'Allow pop-ups for this site, then press Reconnect to Google.',
+                    body: 'Allow pop-ups for this site, then press Sign in again.',
                     reconnect: true,
                 };
             case 'wrong-account':
@@ -198,9 +256,10 @@ export function describeProblem(error: unknown): ProblemCopy {
                 };
             default:
                 return {
-                    title: 'Reconnect to Google to keep going',
+                    title: 'Sign in again to keep going',
                     body: 'Google access lasts about an hour, and a reload clears it. We need your OK to reach your Drive again.',
                     reconnect: true,
+                    consent: true,
                 };
         }
     }
@@ -209,9 +268,10 @@ export function describeProblem(error: unknown): ProblemCopy {
         switch (error.problem) {
             case 'reconnect':
                 return {
-                    title: 'Reconnect to Google to keep going',
-                    body: 'Google asked us to check it’s still you.',
+                    title: 'Your Google sign-in ran out',
+                    body: 'Google access lasts about an hour. Sign in again to keep going. Your work is safe in your Drive.',
                     reconnect: true,
+                    consent: true,
                 };
             case 'sharing-blocked':
                 return {
@@ -220,6 +280,28 @@ export function describeProblem(error: unknown): ProblemCopy {
                         custom ??
                         'This is usually a setting from your organization’s Google admin. Ask them to allow sharing outside the organization, or use a personal Google account.',
                     reconnect: false,
+                };
+            case 'missing-scope':
+                return {
+                    title: 'gdoc.js needs permission to make sheets in your Drive',
+                    body: 'Google signed you in without that permission. Sign in again and leave the Drive box ticked.',
+                    reconnect: true,
+                    consent: true,
+                };
+            case 'api-disabled':
+                return {
+                    title: 'Google Drive isn’t switched on for gdoc.js yet',
+                    body: 'This one is on our side, not yours: the Google Drive and Google Sheets services aren’t enabled for the gdoc.js app. Nothing in your account is wrong. Try again after it’s fixed.',
+                    reconnect: false,
+                };
+            case 'denied':
+                return {
+                    title: 'Google didn’t let us look in your Drive',
+                    body:
+                        custom ??
+                        'Google refused the request. Try signing in again, and if it keeps happening, sign out and back in with the same Google account.',
+                    reconnect: true,
+                    consent: true,
                 };
             case 'forbidden':
                 return {

@@ -276,6 +276,20 @@ describe('getDriveToken', () => {
         expect(fb.reauthenticateWithPopup).toHaveBeenCalledTimes(1);
     });
 
+    it('asks for consent again, even with a fresh token, when told to', async () => {
+        const session = await signedIn();
+        fb.reauthenticateWithPopup.mockResolvedValue(
+            credential(ada, 'token-2')
+        );
+        await expect(session.getDriveToken({ consent: true })).resolves.toBe(
+            'token-2'
+        );
+        expect(fb.providers.at(-1)?.params).toEqual({
+            login_hint: 'ada@example.com',
+            prompt: 'consent',
+        });
+    });
+
     it('asks after a reload, since the token was never stored', async () => {
         const session = await load();
         fb.state.currentUser = ada;

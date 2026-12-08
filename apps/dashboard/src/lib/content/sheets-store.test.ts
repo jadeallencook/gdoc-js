@@ -217,6 +217,69 @@ describe('google client', () => {
         expect(err(400)).toBe('invalid');
         expect(toGoogleError(500, null).message).toContain('500');
     });
+
+    const LIST = listProjectsRequest().url;
+    const FILE = 'https://www.googleapis.com/drive/v3/files/abc?fields=id';
+
+    it('says the API is off when Google says SERVICE_DISABLED', () => {
+        const error = toGoogleError(
+            403,
+            {
+                error: {
+                    code: 403,
+                    message: 'Google Drive API has not been used in project 1',
+                    errors: [{ reason: 'accessNotConfigured' }],
+                    status: 'PERMISSION_DENIED',
+                    details: [{ reason: 'SERVICE_DISABLED' }],
+                },
+            },
+            LIST
+        );
+        expect(error.problem).toBe('api-disabled');
+        const copy = describeProblem(error);
+        expect(copy.title).toMatch(/isn’t switched on/);
+        expect(copy.reconnect).toBe(false);
+        expect(copy.body).not.toMatch(/only open sheets/);
+    });
+
+    it('asks to sign in again, with consent, when the scope is missing', () => {
+        for (const body of [
+            { error: { errors: [{ reason: 'insufficientPermissions' }] } },
+            {
+                error: {
+                    details: [{ reason: 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' }],
+                },
+            },
+            {
+                error: {
+                    message: 'Request had insufficient authentication scopes.',
+                },
+            },
+        ]) {
+            const error = toGoogleError(403, body, LIST);
+            expect(error.problem).toBe('missing-scope');
+            expect(describeProblem(error)).toMatchObject({
+                reconnect: true,
+                consent: true,
+            });
+        }
+    });
+
+    it('keeps the "only sheets it made" message for one file', () => {
+        const body = { error: { errors: [{ reason: 'forbidden' }] } };
+        const one = describeProblem(toGoogleError(403, body, FILE));
+        expect(one.body).toMatch(/only open sheets it made/);
+        const list = describeProblem(toGoogleError(403, body, LIST));
+        expect(list.body).not.toMatch(/only open sheets/);
+        expect(list.reconnect).toBe(true);
+    });
+
+    it('asks to sign in again, with consent, on an expired token', () => {
+        expect(describeProblem(toGoogleError(401, null, LIST))).toMatchObject({
+            reconnect: true,
+            consent: true,
+        });
+    });
 });
 
 describe('_gdoc and tab rebuilds', () => {
