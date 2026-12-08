@@ -33,7 +33,7 @@ export default function PrivacyPage() {
         <LegalPage
             eyebrow="Privacy policy"
             title="What gdoc.js does with your data"
-            intro="Short version: your content lives in your own Google Drive, not on my servers. gdoc.js is run by me, Jade Allen Cook, and this is the long version, in plain words."
+            intro="Short version: your content lives in your own Google Drive, not on our servers. This is the long version, in plain words."
         >
             <Section id="access" title="What gdoc.js can see">
                 <p>
@@ -145,7 +145,7 @@ export default function PrivacyPage() {
                 </ul>
                 <p>
                     gdoc.dev has no analytics, no advertising and no tracking
-                    scripts. I don&rsquo;t sell your data or share it with
+                    scripts. We don&rsquo;t sell your data or share it with
                     anyone else.
                 </p>
             </Section>
@@ -167,7 +167,7 @@ export default function PrivacyPage() {
                     and edit your projects for you. It isn&rsquo;t used for ads,
                     isn&rsquo;t sold, and isn&rsquo;t used to train anything. No
                     person at gdoc.js reads your content, because it never
-                    reaches me.
+                    reaches us.
                 </p>
             </Section>
 
@@ -194,15 +194,15 @@ export default function PrivacyPage() {
 
             <Section id="children" title="Children">
                 <p>
-                    gdoc.js isn&rsquo;t for children under 13, and I don&rsquo;t
-                    knowingly collect anything from them.
+                    gdoc.js isn&rsquo;t for children under 13, and we
+                    don&rsquo;t knowingly collect anything from them.
                 </p>
             </Section>
 
             <Section id="changes" title="Changes and contact">
                 <p>
-                    If this changes, I&rsquo;ll update this page and the date at
-                    the top. The page history is public in the{' '}
+                    If this changes, we&rsquo;ll update this page and the date
+                    at the top. The page history is public in the{' '}
                     <a
                         href="https://github.com/jadeallencook/gdoc-js"
                         className={LINK}

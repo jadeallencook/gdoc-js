@@ -160,3 +160,9 @@
         }
     }
 }
+
+@keyframes art-caret {
+    50% {
+        opacity: 0;
+    }
+}

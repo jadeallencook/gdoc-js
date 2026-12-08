@@ -30,7 +30,7 @@ export default function TermsPage() {
         <LegalPage
             eyebrow="Terms of service"
             title="Terms for using gdoc.js"
-            intro="gdoc.js is a free tool I make and run, Jade Allen Cook. By signing in or using it, you agree to these terms."
+            intro="gdoc.js is a free, open-source tool. By signing in or using it, you agree to these terms."
         >
             <Section id="service" title="What this is">
                 <p>
@@ -69,7 +69,7 @@ export default function TermsPage() {
                     get at other people&rsquo;s data.
                 </p>
                 <p>
-                    I can block access to gdoc.dev for anyone who does, and I
+                    We can block access to gdoc.dev for anyone who does, and we
                     may change or shut the service down. Because your content is
                     in your own Drive, you keep it either way.
                 </p>
@@ -92,25 +92,25 @@ export default function TermsPage() {
                 <p>
                     gdoc.js is provided &ldquo;as is&rdquo;, without warranty of
                     any kind, express or implied. It may have bugs, go down, or
-                    change. I don&rsquo;t promise it will fit your needs or
+                    change. We don&rsquo;t promise it will fit your needs or
                     always be available.
                 </p>
             </Section>
 
             <Section id="liability" title="Limit of liability">
                 <p>
-                    To the extent the law allows, I&rsquo;m not liable for any
+                    To the extent the law allows, we&rsquo;re not liable for any
                     lost data, lost income, or other damages that come from
-                    using gdoc.js, even if I was told it could happen. Since
-                    it&rsquo;s free, if I&rsquo;m found liable anyway,
-                    it&rsquo;s capped at what you paid me, which is zero.
+                    using gdoc.js, even if we were told it could happen. Since
+                    it&rsquo;s free, if we&rsquo;re found liable anyway,
+                    it&rsquo;s capped at what you paid us, which is zero.
                 </p>
             </Section>
 
             <Section id="changes" title="Changes">
                 <p>
-                    I may update these terms. The date at the top says when, and
-                    the history is public in the{' '}
+                    We may update these terms. The date at the top says when,
+                    and the history is public in the{' '}
                     <a
                         href="https://github.com/jadeallencook/gdoc-js"
                         className={LINK}
