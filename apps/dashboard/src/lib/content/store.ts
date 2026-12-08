@@ -6,6 +6,7 @@ import type {
     ProjectSettings,
     ProjectSummary,
     PublishRecord,
+    SharingState,
 } from './model';
 
 export type ProjectTemplate = 'starter' | 'blank';
@@ -17,18 +18,19 @@ export interface NewProjectInput {
 }
 
 /**
- * Everything the screens need from storage. The prototype uses
- * `LocalContentStore` (localStorage). The real app adds a
- * `SheetsContentStore` that makes the same calls against the user's Google
- * Sheet (through our server, with the `drive.file` scope) and keeps
- * settings like the deploy hook in our own database.
+ * Everything the screens need from storage. Signed-in people get
+ * `SheetsContentStore`, which keeps each project in a Google Sheet in their
+ * own Drive (straight from the browser, with the `drive.file` scope).
+ * `LocalContentStore` (localStorage) is kept for tests.
  *
- * Every method is async because the real one talks to Google.
+ * Every method is async because the real one talks to Google. Errors are
+ * `GoogleApiError` or `DriveTokenError`; `describeProblem()` in
+ * `lib/google/api.ts` turns them into plain words.
  */
 export interface ContentStore {
     listProjects(): Promise<ProjectSummary[]>;
     getProject(projectId: string): Promise<Project | null>;
-    /** Real store: creates the Google Sheet, its tabs and `_gdoc`, and shares it by link. */
+    /** Creates the Google Sheet, its tabs and `_gdoc`. Doesn't share it: that's `shareByLink`. */
     createProject(input: NewProjectInput): Promise<Project>;
     updateProject(
         projectId: string,
@@ -65,8 +67,16 @@ export interface ContentStore {
         projectId: string,
         patch: Pick<ProjectSettings, 'deployHookUrl'>
     ): Promise<ProjectSettings>;
-    /** Real store: our server POSTs to the deploy hook. */
+    /** Asks the site's host to rebuild, through the deploy hook. */
     publish(projectId: string): Promise<PublishRecord>;
+
+    /** Whether sites can read the sheet ("Anyone with the link can view"). */
+    getSharing(projectId: string): Promise<SharingState>;
+    /** Sets "Anyone with the link can view". Only call from a clear button. */
+    shareByLink(projectId: string): Promise<void>;
+
+    /** Forgets anything cached and tells open screens to read again. */
+    refresh(): void;
 
     /** Called after any change, so open screens can reload. */
     subscribe(listener: () => void): () => void;

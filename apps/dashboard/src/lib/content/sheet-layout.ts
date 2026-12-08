@@ -1,11 +1,13 @@
 import { ID_COLUMN, META_TAB } from './keys';
 import {
     emptyValue,
+    FIELD_KINDS,
     isImageValue,
     isLinkValue,
     type ContentType,
     type Entry,
     type Field,
+    type FieldKind,
     type Project,
 } from './model';
 
@@ -183,4 +185,129 @@ export function entryFromRow(
         else values[field.id] = at(field.key);
     }
     return { id: at(ID_COLUMN), values, updatedAt: '' };
+}
+
+/* ---------- Reading `_gdoc` back, and rewriting a tab ---------- */
+
+function isFieldKind(kind: string): kind is FieldKind {
+    return (FIELD_KINDS as readonly string[]).includes(kind);
+}
+
+/**
+ * Turns the `_gdoc` tab back into content types: the inverse of
+ * `metaRows()`. Columns are found by name, so it still works if someone
+ * moves them. Types keep the order of their rows; fields are sorted by
+ * `order`. Rows for an unknown type id, and blank rows, are skipped.
+ */
+export function typesFromMeta(
+    header: string[],
+    rows: string[][]
+): ContentType[] {
+    const col = (name: (typeof META_HEADER)[number]) => header.indexOf(name);
+    const at = (row: string[], name: (typeof META_HEADER)[number]) => {
+        const i = col(name);
+        return i === -1 ? '' : (row[i] ?? '').trim();
+    };
+    const types: ContentType[] = [];
+    const byId = new Map<string, ContentType>();
+    const order = new Map<Field, number>();
+    for (const row of rows) {
+        const typeId = at(row, 'type_id');
+        if (!typeId) continue;
+        const fieldId = at(row, 'field_id');
+        if (!fieldId) {
+            if (byId.has(typeId)) continue;
+            const type: ContentType = {
+                id: typeId,
+                key: at(row, 'type_key'),
+                label: at(row, 'type_label') || at(row, 'type_key'),
+                mode: at(row, 'mode') === 'single' ? 'single' : 'collection',
+                fields: [],
+            };
+            byId.set(typeId, type);
+            types.push(type);
+        }
+    }
+    for (const row of rows) {
+        const fieldId = at(row, 'field_id');
+        const type = byId.get(at(row, 'type_id'));
+        if (!fieldId || !type) continue;
+        const kindText = at(row, 'kind');
+        const kind: FieldKind = isFieldKind(kindText) ? kindText : 'text';
+        const options = at(row, 'options');
+        const help = at(row, 'help');
+        const field: Field = {
+            id: fieldId,
+            key: at(row, 'field_key'),
+            label: at(row, 'label') || at(row, 'field_key'),
+            kind,
+            required: at(row, 'required').toUpperCase() === 'TRUE',
+        };
+        if (help) field.help = help;
+        if (kind === 'select')
+            field.options = options ? options.split('|') : [];
+        order.set(field, Number(at(row, 'order')) || Number.MAX_SAFE_INTEGER);
+        type.fields.push(field);
+    }
+    for (const type of types)
+        type.fields.sort((a, b) => order.get(a)! - order.get(b)!);
+    return types;
+}
+
+/**
+ * Rewrites a content tab for a type: its columns first, then any columns
+ * someone added by hand in Google Sheets (kept, so their data stays), then
+ * `_id`. Values move with their field, so key renames, new fields and
+ * reordered fields all keep the content. Columns of fields that were
+ * removed from the type are dropped.
+ *
+ * `before` is the type as the sheet has it now (null for a new tab).
+ * Returns the header and the rows. Rows that had no `_id` get one made
+ * from their row number, so they can still be found later.
+ */
+export function rebuildTab(
+    before: ContentType | null,
+    after: ContentType,
+    header: string[],
+    rows: string[][]
+): { header: string[]; rows: string[][] } {
+    const known = new Set([
+        ...(before ? headerFor(before) : []),
+        ...headerFor(after),
+    ]);
+    const extra = header.filter((name) => name && !known.has(name));
+    const ours = headerFor(after).slice(0, -1);
+    const nextHeader = [...ours, ...extra, ID_COLUMN];
+    const nextRows = rows.map((row, i) => {
+        const entry = entryFromRow(before ?? after, header, row);
+        const id = entry.id || rowId(i);
+        const cells = rowFor(after, { ...entry, id }).slice(0, -1);
+        const extras = extra.map((name) => row[header.indexOf(name)] ?? '');
+        return [...cells, ...extras, id];
+    });
+    return { header: nextHeader, rows: nextRows };
+}
+
+/**
+ * The id for a row typed into the sheet by hand, with no `_id`: from its
+ * position among the entries (0 is the first row under the header).
+ */
+export function rowId(index: number): string {
+    return `row-${index + 2}`;
+}
+
+/**
+ * One entry's row, laid onto the header the tab really has. Our columns
+ * get the entry's values; columns we don't know keep what `existing` had.
+ */
+export function rowOntoHeader(
+    type: ContentType,
+    header: string[],
+    entry: Entry,
+    existing: string[] = []
+): string[] {
+    const names = headerFor(type);
+    const cells = rowFor(type, entry);
+    const ours = new Map(names.map((name, i) => [name, cells[i] ?? '']));
+    return header.map((name, i) => ours.get(name) ?? existing[i] ?? '');
 }

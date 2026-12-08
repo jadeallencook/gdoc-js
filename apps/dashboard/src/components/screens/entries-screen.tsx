@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
+import { GoogleProblem, toastProblem } from '@/components/app/google-problem';
 import { PageHeader } from '@/components/app/page-header';
 import { useProject } from '@/components/app/project-context';
 import { EmptyState, LoadingBlock } from '@/components/app/states';
@@ -90,14 +91,27 @@ export function EntriesScreen({ typeId }: { typeId: string }) {
         const to = index + by;
         const edge = to === 0 || to === total - 1;
         focusAfter.current = `${uid}-${entry.id}-${edge ? (by === -1 ? 'down' : 'up') : by === -1 ? 'up' : 'down'}`;
-        await store.moveEntry(project.id, type.id, entry.id, by);
+        setAnnouncement(`Moving ${entryTitle(type, entry)}…`);
+        try {
+            await store.moveEntry(project.id, type.id, entry.id, by);
+        } catch (error) {
+            focusAfter.current = null;
+            setAnnouncement('');
+            toastProblem(error, store);
+            return;
+        }
         setAnnouncement(
             `${entryTitle(type, entry)} moved to position ${to + 1} of ${total}.`
         );
     }
 
     async function remove(entry: Entry) {
-        await store.deleteEntry(project.id, type.id, entry.id);
+        try {
+            await store.deleteEntry(project.id, type.id, entry.id);
+        } catch (error) {
+            toastProblem(error, store);
+            return;
+        }
         toast.success(`Deleted “${entryTitle(type, entry)}”`);
         focusAfter.current = `${uid}-new`;
     }
@@ -143,9 +157,7 @@ export function EntriesScreen({ typeId }: { typeId: string }) {
                         label={`Loading ${type.label.toLowerCase()}`}
                     />
                 ) : entries.status === 'error' ? (
-                    <p role="alert">
-                        We couldn’t load these entries. Try reloading the page.
-                    </p>
+                    <GoogleProblem error={entries.error} />
                 ) : entries.data.length === 0 ? (
                     <EmptyState
                         icon={<PlusIcon />}

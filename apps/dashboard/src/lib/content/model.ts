@@ -92,14 +92,29 @@ export interface ProjectSummary {
     id: string;
     name: string;
     siteUrl: string;
-    typeCount: number;
-    entryCount: number;
+    /** Null when the sheet couldn't be read just now. */
+    typeCount: number | null;
+    entryCount: number | null;
     updatedAt: string;
 }
 
+/** The Google Sheet's address in Google Sheets. */
+export function sheetEditUrl(sheetId: string): string {
+    return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/edit`;
+}
+
 /**
- * Kept on our server in the real app, never in the sheet: the sheet is
- * readable by anyone with the link, and a deploy hook URL is a secret.
+ * Whether sites can read the sheet. The library reads it through Google's
+ * public gviz endpoint, which needs "Anyone with the link can view".
+ * `unknown` when Google wouldn't tell us.
+ */
+export type SharingState = 'link' | 'private' | 'unknown';
+
+/**
+ * Never in the sheet: the sheet is readable by anyone with the link, and a
+ * deploy hook URL is a secret. The Sheets store keeps the hook in the Drive
+ * file's private app properties (only gdoc.js can read them) and the
+ * publish history in this browser.
  */
 export interface ProjectSettings {
     deployHookUrl: string;

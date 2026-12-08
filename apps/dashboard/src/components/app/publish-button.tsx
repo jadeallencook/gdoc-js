@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/atoms/button';
 import { useQuery } from '@/hooks/use-query';
 
+import { toastProblem } from './google-problem';
 import { useStore } from './store-provider';
 
 /** Fires the site's deploy hook. Without one, it points to Settings. */
@@ -38,11 +39,18 @@ export function PublishButton({
             disabled={busy || settings.status !== 'ready'}
             onClick={async () => {
                 setBusy(true);
-                const result = await store.publish(projectId);
-                setBusy(false);
+                let result;
+                try {
+                    result = await store.publish(projectId);
+                } catch (error) {
+                    toastProblem(error, store);
+                    return;
+                } finally {
+                    setBusy(false);
+                }
                 if (result.ok)
-                    toast.success('Published', {
-                        description: `${result.message} It’s usually live in a minute or two.`,
+                    toast.success('Sent to your host', {
+                        description: `${result.message} Your host usually has it live in a minute or two.`,
                     });
                 else
                     toast.error('Couldn’t publish', {

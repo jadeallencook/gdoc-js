@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 
 import { ChoiceCard } from '@/components/app/choice-card';
+import { GoogleProblem } from '@/components/app/google-problem';
 import { PageHeader } from '@/components/app/page-header';
 import { useStore } from '@/components/app/store-provider';
 import { Button } from '@/components/atoms/button';
@@ -30,6 +31,8 @@ export function NewProjectScreen() {
     const [template, setTemplate] = useState<ProjectTemplate>('starter');
     const [errors, setErrors] = useState<{ name?: string; url?: string }>({});
     const [busy, setBusy] = useState(false);
+    const [createError, setCreateError] = useState<unknown>(null);
+    const createErrorRef = useRef<HTMLDivElement>(null);
 
     const sheetName = `${name.trim() || 'Your site'} (gdoc.js)`;
 
@@ -44,12 +47,19 @@ export function NewProjectScreen() {
         if (next.name) return nameRef.current?.focus();
         if (next.url) return urlRef.current?.focus();
         setBusy(true);
-        const project = await store.createProject({
-            name,
-            siteUrl: url,
-            template,
-        });
-        router.push(`/projects/${project.id}`);
+        setCreateError(null);
+        try {
+            const project = await store.createProject({
+                name,
+                siteUrl: url,
+                template,
+            });
+            router.push(`/projects/${project.id}`);
+        } catch (error) {
+            setBusy(false);
+            setCreateError(error);
+            requestAnimationFrame(() => createErrorRef.current?.focus());
+        }
     }
 
     return (
@@ -154,10 +164,19 @@ export function NewProjectScreen() {
                         We’ll make a Google Sheet called{' '}
                         <strong className="font-semibold">{sheetName}</strong>{' '}
                         in your Drive. Your content is saved there, so it’s
-                        always yours. Your site reads it through a view-only
-                        link.
+                        always yours. It stays private until you turn on a
+                        view-only link for your site in Connect your site.
                     </p>
                 </div>
+
+                {createError ? (
+                    <GoogleProblem
+                        ref={createErrorRef}
+                        error={createError}
+                        retry={false}
+                        note="Your answers are still here. Press Create project to try again."
+                    />
+                ) : null}
 
                 <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                     <Button asChild variant="outline" size="lg">

@@ -8,7 +8,7 @@ import { useSession } from '@/hooks/use-session';
 
 import { AccountMenu } from './account-menu';
 import { Logo } from './logo';
-import { PrototypeBanner } from './prototype-banner';
+import { BetaBanner } from './beta-banner';
 import { LoadingBlock } from './states';
 
 /** The signed-in frame: banner, header, and a guard that sends signed-out visitors to sign in. */
@@ -22,7 +22,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
 
     return (
         <>
-            <PrototypeBanner />
+            <BetaBanner />
             <header className="border-b bg-background/85 backdrop-blur supports-backdrop-filter:bg-background/70">
                 <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
                     <Link

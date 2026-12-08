@@ -1,12 +1,22 @@
 'use client';
 
-import { CheckCircle2Icon, EyeIcon, RocketIcon } from 'lucide-react';
+import {
+    CheckCircle2Icon,
+    ExternalLinkIcon,
+    EyeIcon,
+    LockIcon,
+    RocketIcon,
+} from 'lucide-react';
 import Link from 'next/link';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { toast } from 'sonner';
 
 import { CodeBlock } from '@/components/app/code-block';
+import { GoogleProblem } from '@/components/app/google-problem';
 import { PageHeader } from '@/components/app/page-header';
 import { useProject } from '@/components/app/project-context';
+import { useStore } from '@/components/app/store-provider';
+import { Button } from '@/components/atoms/button';
 import { Label } from '@/components/atoms/label';
 import {
     Select,
@@ -21,6 +31,9 @@ import {
     TabsList,
     TabsTrigger,
 } from '@/components/atoms/tabs';
+import { useQuery } from '@/hooks/use-query';
+import { sheetEditUrl, type Project } from '@/lib/content/model';
+import { GoogleApiError } from '@/lib/google/api';
 import {
     astroSnippet,
     htmlSnippet,
@@ -80,35 +93,7 @@ export function ConnectScreen() {
             />
 
             <div className="mt-10 max-w-4xl space-y-12">
-                <Step
-                    n={1}
-                    id={`${uid}-s1`}
-                    title="Your sheet is ready to read"
-                >
-                    <div className="rounded-2xl border bg-card p-5">
-                        <p className="flex items-center gap-2 font-medium">
-                            <CheckCircle2Icon
-                                aria-hidden="true"
-                                className="size-5 text-primary"
-                            />
-                            Anyone with the link can view
-                        </p>
-                        <p className="mt-2 text-sm text-muted-foreground">
-                            We set this up when we made the sheet, so your site
-                            can read it with no keys or passwords. It also means
-                            anyone who has the link can see everything in this
-                            project. Keep private notes somewhere else.
-                        </p>
-                        <dl className="mt-4 grid gap-1 text-sm sm:grid-cols-[8rem_1fr]">
-                            <dt className="text-muted-foreground">Sheet ID</dt>
-                            <dd>
-                                <code className="font-mono text-[0.8125rem] break-all">
-                                    {project.sheetId}
-                                </code>
-                            </dd>
-                        </dl>
-                    </div>
-                </Step>
+                <SharingStep project={project} id={`${uid}-s1`} />
 
                 <Step n={2} id={`${uid}-s2`} title="Add it to your site">
                     <Tabs defaultValue="html">
@@ -264,5 +249,155 @@ export function ConnectScreen() {
                 </Step>
             </div>
         </>
+    );
+}
+
+function SheetIdList({ sheetId }: { sheetId: string }) {
+    return (
+        <dl className="mt-4 grid gap-1 text-sm sm:grid-cols-[8rem_1fr]">
+            <dt className="text-muted-foreground">Sheet ID</dt>
+            <dd>
+                <code className="font-mono text-[0.8125rem] break-all">
+                    {sheetId}
+                </code>
+            </dd>
+        </dl>
+    );
+}
+
+function OpenSheetLink({ sheetId }: { sheetId: string }) {
+    return (
+        <a
+            href={sheetEditUrl(sheetId)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4"
+        >
+            open the sheet
+            <span className="sr-only"> (opens in a new tab)</span>
+            <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
+        </a>
+    );
+}
+
+/** Step 1: the sheet has to be readable by link before any snippet works. */
+function SharingStep({ project, id }: { project: Project; id: string }) {
+    const store = useStore();
+    const sharing = useQuery((s) => s.getSharing(project.id), [project.id]);
+    const [busy, setBusy] = useState(false);
+    const [shareError, setShareError] = useState<unknown>(null);
+    const errorRef = useRef<HTMLDivElement>(null);
+    const shared = sharing.status === 'ready' && sharing.data === 'link';
+
+    async function turnOn() {
+        setBusy(true);
+        setShareError(null);
+        try {
+            await store.shareByLink(project.id);
+            toast.success('Your site can read your sheet now', {
+                description:
+                    'Anyone with the link can view. Only you can edit.',
+            });
+        } catch (error) {
+            setShareError(error);
+            requestAnimationFrame(() => errorRef.current?.focus());
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    const blocked =
+        shareError instanceof GoogleApiError &&
+        (shareError.problem === 'sharing-blocked' ||
+            shareError.problem === 'forbidden');
+
+    return (
+        <Step
+            n={1}
+            id={id}
+            title={
+                shared
+                    ? 'Your sheet is ready to read'
+                    : 'Let your site read your sheet'
+            }
+        >
+            {sharing.status === 'loading' ? (
+                <p role="status" className="text-sm text-muted-foreground">
+                    Checking who can see your sheet…
+                </p>
+            ) : sharing.status === 'error' ? (
+                <GoogleProblem error={sharing.error} />
+            ) : shared ? (
+                <div className="rounded-2xl border bg-card p-5">
+                    <p className="flex items-center gap-2 font-medium">
+                        <CheckCircle2Icon
+                            aria-hidden="true"
+                            className="size-5 text-primary"
+                        />
+                        Anyone with the link can view
+                    </p>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                        Your site can read it with no keys or passwords. It also
+                        means anyone who has the link can see everything in this
+                        project. Keep private notes somewhere else. To turn it
+                        off, <OpenSheetLink sheetId={project.sheetId} />, choose
+                        Share, and set General access to Restricted. Your site
+                        will stop showing your content until you turn it back
+                        on.
+                    </p>
+                    <SheetIdList sheetId={project.sheetId} />
+                </div>
+            ) : (
+                <div className="space-y-4 rounded-2xl border bg-card p-5">
+                    <p className="flex items-center gap-2 font-medium">
+                        <LockIcon
+                            aria-hidden="true"
+                            className="size-5 text-muted-foreground"
+                        />
+                        {sharing.data === 'unknown'
+                            ? 'We couldn’t check who can see your sheet'
+                            : 'Only you can see this sheet right now'}
+                    </p>
+                    <div className="space-y-2 text-sm text-muted-foreground">
+                        <p>
+                            Your site reads your content straight from Google,
+                            so the sheet needs a view-only link. The button
+                            below sets your sheet to “Anyone with the link can
+                            view.”
+                        </p>
+                        <p>
+                            That means anyone who has the link can see
+                            everything in this project, including your field
+                            names. They can’t edit it, and your sheet won’t show
+                            up in searches. Only you can edit. Your deploy hook
+                            is never in the sheet.
+                        </p>
+                    </div>
+                    <Button type="button" onClick={turnOn} disabled={busy}>
+                        {busy ? 'Turning it on…' : 'Turn on the view-only link'}
+                    </Button>
+                    {shareError ? (
+                        <GoogleProblem
+                            ref={errorRef}
+                            error={shareError}
+                            retry={false}
+                        />
+                    ) : null}
+                    <p
+                        className={
+                            blocked
+                                ? 'text-sm'
+                                : 'text-sm text-muted-foreground'
+                        }
+                    >
+                        You can also do it yourself:{' '}
+                        <OpenSheetLink sheetId={project.sheetId} />, choose
+                        Share, set General access to “Anyone with the link,” and
+                        keep the role as Viewer.
+                    </p>
+                    <SheetIdList sheetId={project.sheetId} />
+                </div>
+            )}
+        </Step>
     );
 }
