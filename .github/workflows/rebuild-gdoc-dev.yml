@@ -1,0 +1,27 @@
+name: Rebuild gdoc.dev
+
+# gdoc.dev reads its homepage from a Google Sheet at build time, so it needs a
+# rebuild to show edits. This asks Vercel to redeploy once a day, or on demand.
+# Setup: documentation/gdoc.dev Runs on gdoc.md
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger the Vercel deploy hook
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_GDOC_DEV }}
+        run: |
+          if [ -z "$HOOK" ]; then
+              echo "::notice::VERCEL_DEPLOY_HOOK_GDOC_DEV isn't set, so nothing was rebuilt. See documentation/gdoc.dev Runs on gdoc.md."
+              exit 0
+          fi
+          curl --fail --silent --show-error --max-time 30 -X POST "$HOOK" > /dev/null
+          echo "Asked Vercel to rebuild gdoc.dev."

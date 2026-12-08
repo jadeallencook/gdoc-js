@@ -246,11 +246,11 @@ function PublishingSection({
                         id={`${uid}-hook-hint`}
                         className="text-sm text-muted-foreground"
                     >
-                        Vercel, Netlify and Cloudflare Pages each give you one
-                        in your project’s settings. We save it in your Google
-                        Drive as a private gdoc.js setting on the file, not in
-                        the sheet, so people who can view your sheet can’t see
-                        it.
+                        On Vercel: project Settings &gt; Git &gt; Deploy Hooks.
+                        Netlify and Cloudflare Pages have one too. We save it in
+                        your Google Drive as a private gdoc.js setting on the
+                        file, not in the sheet, so people who can view your
+                        sheet can’t see it.
                     </p>
                     {error ? (
                         <p
