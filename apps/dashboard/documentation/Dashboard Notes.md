@@ -117,3 +117,11 @@ gdoc-js.vercel.app. A Vercel preview host has to be added there for sign-in to w
   a redirect sign-in when the app's host differs from `authDomain`. The popup is the main path. To
   make redirects solid, proxy `/__/auth/*` to `gdoc-72a00.firebaseapp.com` and set `authDomain`
   to our own domain (needs the OAuth client's redirect URI updated: Jade's call).
+
+## Google error mapping (2026-12-08)
+
+`toGoogleError()` reads every reason in `errors[]` and `details[]`. `accessNotConfigured` / `SERVICE_DISABLED`
+means Drive or Sheets is off in GCP project `gdoc-72a00` (number 28551376238): shown as "isn't switched on",
+no button (Jade enables the APIs in the console). `insufficientPermissions` / `ACCESS_TOKEN_SCOPE_INSUFFICIENT`
+(the Drive box was unticked on Google's consent screen) and 401 show "Sign in again", which re-runs the popup
+with `prompt=consent`. The "only open sheets it made" copy is only for a 403 on one specific file.

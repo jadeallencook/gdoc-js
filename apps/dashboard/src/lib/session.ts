@@ -87,10 +87,18 @@ function firebaseAuth(): Auth {
     return auth;
 }
 
-function googleProvider(loginHint?: string | null): GoogleAuthProvider {
+function googleProvider(
+    loginHint?: string | null,
+    consent = false
+): GoogleAuthProvider {
     const provider = new GoogleAuthProvider();
     provider.addScope(DRIVE_FILE_SCOPE);
-    if (loginHint) provider.setCustomParameters({ login_hint: loginHint });
+    const params: Record<string, string> = {};
+    if (loginHint) params.login_hint = loginHint;
+    // Makes Google show the permission box again, so a ticked-off Drive
+    // permission can be given back.
+    if (consent) params.prompt = 'consent';
+    if (Object.keys(params).length) provider.setCustomParameters(params);
     return provider;
 }
 
@@ -216,10 +224,11 @@ export async function signOut(): Promise<void> {
  * @throws DriveTokenError
  */
 export function getDriveToken(
-    options: { quiet?: boolean } = {}
+    options: { quiet?: boolean; consent?: boolean } = {}
 ): Promise<string> {
     const user = firebaseAuth().currentUser;
     if (!user) return Promise.reject(new DriveTokenError('signed-out'));
+    if (options.consent) driveToken = null;
     if (
         driveToken &&
         driveToken.uid === user.uid &&
@@ -229,18 +238,18 @@ export function getDriveToken(
     }
     if (options.quiet && !pendingToken)
         return Promise.reject(new DriveTokenError('expired'));
-    pendingToken ??= askAgain(user).finally(() => {
+    pendingToken ??= askAgain(user, options.consent).finally(() => {
         pendingToken = null;
     });
     return pendingToken;
 }
 
-async function askAgain(user: User): Promise<string> {
+async function askAgain(user: User, consent = false): Promise<string> {
     let result: UserCredential;
     try {
         result = await reauthenticateWithPopup(
             user,
-            googleProvider(user.email)
+            googleProvider(user.email, consent)
         );
     } catch (error) {
         const code = authErrorCode(error);
