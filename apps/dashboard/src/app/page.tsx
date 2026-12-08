@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 
+import Link from 'next/link';
+
 import { Logo } from '@/components/app/logo';
 import { SignInButton } from '@/components/app/sign-in-button';
 import { HowItWorksArt } from '@/components/app/how-it-works-art';
@@ -28,6 +30,14 @@ export default async function SignInPage() {
                         <p className="mt-3 max-w-md text-sm text-muted-foreground">
                             Free and open source. We only ask to see the files
                             gdoc.js makes for you, nothing else in your Drive.
+                        </p>
+                        <p className="mt-3 text-sm">
+                            <Link
+                                href="/history"
+                                className="underline underline-offset-4 hover:text-foreground"
+                            >
+                                How gdoc.js started in 2016
+                            </Link>
                         </p>
                     </div>
                     <ol className="mt-12 grid gap-6 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
