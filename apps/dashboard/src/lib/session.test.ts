@@ -80,6 +80,16 @@ vi.mock('firebase/auth', () => {
     };
 });
 
+/** Node has no sessionStorage (or only a flagged one), so give the code a plain fake. */
+const sessionData = new Map<string, string>();
+vi.stubGlobal('sessionStorage', {
+    getItem: (key: string) => sessionData.get(key) ?? null,
+    setItem: (key: string, value: string) => void sessionData.set(key, value),
+    removeItem: (key: string) => void sessionData.delete(key),
+    clear: () => sessionData.clear(),
+});
+
+const DRIVE_TOKEN_LIFETIME_MS = 55 * 60 * 1000;
 const DRIVE = 'https://www.googleapis.com/auth/drive.file';
 
 const ada = {
@@ -100,6 +110,8 @@ function authError(code: string) {
 /** A fresh copy of the module, so its in-memory state starts empty. */
 async function load() {
     vi.resetModules();
+    const tokens = await import('./token-store');
+    tokens.resetMemoryForTests();
     return import('./session');
 }
 
@@ -110,6 +122,7 @@ beforeEach(() => {
     fb.providers.length = 0;
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
+    sessionStorage.clear();
 });
 
 afterEach(() => {
@@ -290,7 +303,35 @@ describe('getDriveToken', () => {
         });
     });
 
-    it('asks after a reload, since the token was never stored', async () => {
+    it('uses the stored token silently after a reload', async () => {
+        const first = await signedIn();
+        expect(first).toBeDefined();
+
+        // Reload: fresh module, same sessionStorage, Firebase still signed in.
+        const session = await load();
+        session.subscribeSession(() => {});
+        fb.state.authListener?.(ada);
+
+        await expect(session.getDriveToken({ quiet: true })).resolves.toBe(
+            'token-1'
+        );
+        expect(fb.reauthenticateWithPopup).not.toHaveBeenCalled();
+    });
+
+    it('asks after a reload once the stored token has expired', async () => {
+        await signedIn();
+        vi.advanceTimersByTime(DRIVE_TOKEN_LIFETIME_MS + 1);
+        const session = await load();
+        session.subscribeSession(() => {});
+        fb.state.authListener?.(ada);
+
+        await expect(
+            session.getDriveToken({ quiet: true })
+        ).rejects.toMatchObject({ problem: 'expired' });
+        expect(fb.reauthenticateWithPopup).not.toHaveBeenCalled();
+    });
+
+    it('asks after a reload when nothing was stored', async () => {
         const session = await load();
         fb.state.currentUser = ada;
         session.subscribeSession(() => {});
@@ -298,6 +339,48 @@ describe('getDriveToken', () => {
         fb.reauthenticateWithPopup.mockResolvedValue(credential(ada, 'fresh'));
 
         await expect(session.getDriveToken()).resolves.toBe('fresh');
+    });
+
+    it('uses the expiry from the credential when Google gives one', async () => {
+        const session = await load();
+        fb.signInWithPopup.mockImplementation(async () => {
+            fb.state.currentUser = ada;
+            return {
+                ...credential(ada, 'short'),
+                _tokenResponse: { oauthExpireIn: 600 },
+            };
+        });
+        await session.signIn();
+        vi.advanceTimersByTime(539_000);
+        await expect(session.getDriveToken({ quiet: true })).resolves.toBe(
+            'short'
+        );
+        vi.advanceTimersByTime(1_000);
+        await expect(
+            session.getDriveToken({ quiet: true })
+        ).rejects.toMatchObject({ problem: 'expired' });
+    });
+
+    it('wipes a stored token that belongs to someone else on load', async () => {
+        await signedIn();
+        const session = await load();
+        session.subscribeSession(() => {});
+        const bo = { uid: 'u2', displayName: 'Bo', email: 'bo@x.dev' };
+        fb.state.currentUser = bo;
+        fb.state.authListener?.(bo);
+        expect(sessionStorage.getItem('gdoc.driveToken')).toBeNull();
+    });
+
+    it('uses plain account selection, no consent, to reconnect', async () => {
+        const session = await signedIn();
+        session.forgetDriveToken();
+        fb.reauthenticateWithPopup.mockResolvedValue(
+            credential(ada, 'token-2')
+        );
+        await session.getDriveToken();
+        expect(fb.providers.at(-1)?.params).toEqual({
+            login_hint: 'ada@example.com',
+        });
     });
 
     it('never opens a popup when asked to be quiet', async () => {
@@ -383,6 +466,7 @@ describe('signOut', () => {
         await session.signOut();
         expect(fb.signOut).toHaveBeenCalledTimes(1);
 
+        expect(sessionStorage.getItem('gdoc.driveToken')).toBeNull();
         // Even if Firebase still had a user, the old token is gone.
         fb.state.currentUser = ada;
         fb.reauthenticateWithPopup.mockResolvedValue(credential(ada, 'new'));

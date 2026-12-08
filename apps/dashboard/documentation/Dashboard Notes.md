@@ -106,13 +106,25 @@ gdoc-js.vercel.app. A Vercel preview host has to be added there for sign-in to w
 - `src/lib/session.ts`: `signInWithPopup`, falling back to `signInWithRedirect` when the popup is
   blocked (`completeRedirectSignIn()` on the sign-in page finishes it). `onAuthStateChanged`
   drives `useSession()`. Signed-out visits to `/projects/*` go back to `/`.
-- The Google access token from sign-in is kept in memory only, for 55 minutes (Google's last an
-  hour; Firebase can't refresh them). A reload forgets it. `getDriveToken()` returns it, or asks
-  Google again with a popup for the same account (`login_hint`); with consent already given the
-  popup closes by itself. `getDriveToken({ quiet: true })` never opens a popup and rejects with
-  `expired` instead: the store asks quietly unless the person just clicked
-  (`navigator.userActivation`), and screens show a "Reconnect to Google" button. It throws `DriveTokenError` with a `problem` (`popup-blocked`,
-  `cancelled`, `wrong-account`, `signed-out`, `no-token`) the UI can explain.
+- The Google access token from sign-in is kept in `sessionStorage` (`src/lib/token-store.ts`) as
+  `{ value, uid, expiresAt }`, so a reload keeps working without a popup. The expiry is Google's
+  own (`oauthExpireIn` from Firebase's token response, less a minute) or, if that's missing,
+  issue time + 55 minutes. It is cleared on sign-out, when the uid changes, once expired, and when
+  Google answers 401 (the store forgets it and retries once). Firebase can't refresh Google
+  tokens. Tradeoff (Jade asked for it, 2026-12-07): any script running on the page can read
+  `sessionStorage`, but the token only carries `drive.file`, lasts about an hour, and dies with the
+  tab. Not `localStorage`: that would outlive the tab. It falls back to memory if storage is
+  blocked. `getDriveToken()` returns the stored token, or asks Google again with a popup for the
+  same account (`login_hint`, no `prompt`, so the popup usually closes by itself).
+  `prompt=consent` is only for a missing scope (`consent: true`, from `missing-scope` and
+  `no-token`), not for plain reconnects. `getDriveToken({ quiet: true })` never opens a popup and
+  rejects with `expired` instead: the store asks quietly unless the person just clicked
+  (`navigator.userActivation`).
+- When there's no valid token but they're signed in, `GoogleProblem` shows a calm "Reconnect
+  Google Drive" card (`copy.calm`, `role="status"`, one button that runs the popup) instead of the
+  red alert card. Real errors (blocked popup, wrong account, missing scope, API disabled, and so
+  on) keep the PR #12 mapping in `describeProblem`. `DriveTokenError` has a `problem`
+  (`popup-blocked`, `cancelled`, `wrong-account`, `signed-out`, `no-token`, `expired`).
 - Redirect caveat: browsers that partition third-party storage (Chrome, Safari, Firefox) can lose
   a redirect sign-in when the app's host differs from `authDomain`. The popup is the main path. To
   make redirects solid, proxy `/__/auth/*` to `gdoc-72a00.firebaseapp.com` and set `authDomain`

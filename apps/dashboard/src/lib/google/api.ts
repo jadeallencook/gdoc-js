@@ -227,7 +227,16 @@ export interface ProblemCopy {
     reconnect: boolean;
     /** The sign-in must ask for `drive.file` again (prompt=consent). */
     consent?: boolean;
+    /** Not a failure: the access just timed out. Show a calm "Reconnect" prompt, not the red card. */
+    calm?: boolean;
 }
+
+const RECONNECT_COPY = {
+    title: 'Reconnect Google Drive',
+    body: 'Google access lasts about an hour, so we need your OK to reach your Drive again. Your work is safe in your Drive.',
+    reconnect: true,
+    calm: true,
+} satisfies ProblemCopy;
 
 /**
  * Plain words for any error from the store. Used by toasts and inline
@@ -254,25 +263,22 @@ export function describeProblem(error: unknown): ProblemCopy {
                     body: 'Sign in again to reach your Google Drive.',
                     reconnect: false,
                 };
-            default:
+            case 'no-token':
                 return {
-                    title: 'Sign in again to keep going',
-                    body: 'Google access lasts about an hour, and a reload clears it. We need your OK to reach your Drive again.',
+                    title: 'Google didn’t give us access',
+                    body: 'Sign in again and leave the Drive box ticked.',
                     reconnect: true,
                     consent: true,
                 };
+            default:
+                return RECONNECT_COPY;
         }
     }
     if (error instanceof GoogleApiError) {
         const custom = error.userMessage;
         switch (error.problem) {
             case 'reconnect':
-                return {
-                    title: 'Your Google sign-in ran out',
-                    body: 'Google access lasts about an hour. Sign in again to keep going. Your work is safe in your Drive.',
-                    reconnect: true,
-                    consent: true,
-                };
+                return RECONNECT_COPY;
             case 'sharing-blocked':
                 return {
                     title: 'Your Google account doesn’t allow link sharing',
