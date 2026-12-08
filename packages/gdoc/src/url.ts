@@ -36,3 +36,36 @@ export function safeUrl(value: string, kind: UrlKind): string | null {
         return trimmed;
     return null;
 }
+
+/*
+ * Elements a sheet value must never reach, because there it would run as
+ * code or change how the rest of the page loads. A site's own HTML could put
+ * a binding on one by mistake (or in a `gdoc-each` template, where a cloned
+ * `<script>` runs when it's inserted), so the binder checks the element too,
+ * not only the value.
+ */
+
+/** `<link rel>` values that load something that styles or runs in the page. */
+const ACTIVE_LINK_RELS = new Set(['stylesheet', 'import', 'manifest']);
+
+const lowerName = (el: Element) => el.localName.toLowerCase();
+
+/** True when sheet text must not be written into `el` (as text or `<meta content>`). */
+export function refusesText(el: Element): boolean {
+    const name = lowerName(el);
+    if (name === 'script' || name === 'style') return true;
+    // <meta http-equiv="refresh" content="0;url=..."> and friends.
+    return name === 'meta' && el.hasAttribute('http-equiv');
+}
+
+/** True when a URL from the sheet must not be set on `el`, however safe it looks. */
+export function refusesUrl(el: Element): boolean {
+    const name = lowerName(el);
+    // <script src> runs it; <base href> moves every relative URL on the page.
+    if (name === 'script' || name === 'base') return true;
+    if (name === 'link') {
+        const rels = (el.getAttribute('rel') ?? '').toLowerCase().split(/\s+/);
+        return rels.some((rel) => ACTIVE_LINK_RELS.has(rel));
+    }
+    return false;
+}

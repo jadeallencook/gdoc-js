@@ -107,6 +107,17 @@ Script tag options: `data-sheet` (ID or URL), `data-tab`, `data-cache="false"`, 
   works once v2 merges into `master`. Until then the same path works from the fork:
   `gh/jadeallencook-assistant/gdoc-js@v2/packages/gdoc/dist/gdoc.min.js`. Switch to a version tag
   or the npm build at the Phase 2 release.
+- **`@master` is mutable** (security review, 2026-12-08): every site on that URL runs whatever is
+  on `master` next, so one bad push reaches all of them. jsDelivr also caches `@master` for up to
+  a week, so a fix is slow to land. There are no release tags yet. **Release step** (needs Jade's
+  go-ahead, since tags are permanent and public):
+  1. `pnpm build`, then tag the commit: `git tag v2.0.0 && git push origin v2.0.0`.
+  2. Hash the file jsDelivr serves for that tag:
+     `curl -s https://cdn.jsdelivr.net/gh/jadeallencook/gdoc-js@v2.0.0/packages/gdoc/dist/gdoc.min.js | openssl dgst -sha384 -binary | openssl base64 -A`
+  3. Change `SCRIPT_SRC` in `apps/dashboard/src/lib/content/snippets.ts` to the `@v2.0.0` URL, and
+     add `integrity="sha384-..."` and `crossorigin="anonymous"` to `scriptTag()`, and to the README
+     snippets in the Phase 2 rewrite.
+  4. Never move a tag: a new build is a new tag (and a new hash).
 - **Root `dist/gdoc.min.js` is a compat copy** of the v2 build, written by
   `scripts/copy-root-dist.mjs` after `tsup`. What `master` has there today is a 446-byte 2021
   work-in-progress webpack build: a `gDoc` class whose constructor only logs a fetch of the demo
@@ -122,7 +133,14 @@ Script tag options: `data-sheet` (ID or URL), `data-tab`, `data-cache="false"`, 
   attribute names are case-insensitive, so `gDoc` and `gdoc` are the same attribute.
 - A column `key:attr` called `setAttribute(attr, value)` on `[gDoc="key"]`. The demo sheet uses
   `header:style` and `dl-link:href`. v2 keeps this, but refuses `on*`, `srcdoc`, `srcset`,
-  `gdoc*` and unsafe URLs in URL attributes. `style` is allowed, as before.
+  `gdoc*`, `http-equiv`, `attributename`, `is`, `rel`, `xmlns*` and unsafe URLs in URL attributes,
+  and any attribute on `<script>`, `<style>`, `<base>`, `<meta http-equiv>`, stylesheet `<link>`
+  and SVG animation elements. `style` is allowed, as before (CSS, not script); pages whose sheet
+  editors shouldn't restyle the page can use `data-compat="false"`.
+- **Elements a value never reaches** (`refusesText()` / `refusesUrl()` in `url.ts`, 2026-12-08):
+  no text into `<script>`, `<style>` or `<meta http-equiv>` (a cloned `<script>` in a `gdoc-each`
+  template would run), and no URL on `<script>`, `<base>` or `<link rel="stylesheet|import|manifest">`,
+  even an `https:` one. The element keeps its HTML and a warning is logged.
 - `gDoc(id, sheetName)` was the "layout mode" call (first row of a tab). Supported.
 - `gDoc({ public, sheet, gDoc, columns, loop, html })` "block mode" built HTML strings with
   `{{column}}` placeholders. Not supported (XSS); use `gdoc-each` and `gdoc-limit`.

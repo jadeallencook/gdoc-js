@@ -83,6 +83,11 @@ describe('v1 compat', () => {
             'bad name',
             '1x',
             '',
+            'http-equiv',
+            'attributeName',
+            'is',
+            'rel',
+            'xmlns:xlink',
         ])('refuses %j', (name) => {
             expect(setV1Attribute(el, name, 'alert(1)')).toBe(false);
             expect(el.getAttributeNames()).toEqual(['href']);
@@ -99,6 +104,23 @@ describe('v1 compat', () => {
                 false
             );
             expect(el.getAttribute('href')).toBe('/safe');
+        });
+
+        it.each([
+            ['<script></script>', 'script', 'src'],
+            ['<script></script>', 'script', 'type'],
+            ['<style></style>', 'style', 'media'],
+            ['<base>', 'base', 'href'],
+            ['<link rel="stylesheet">', 'link', 'href'],
+            ['<meta http-equiv="refresh">', 'meta', 'content'],
+            ['<svg><animate></animate></svg>', 'animate', 'to'],
+        ])('refuses any attribute on %s', (markup, selector, attr) => {
+            document.body.innerHTML = markup;
+            const target = $(selector);
+            expect(setV1Attribute(target, attr, 'https://x.example/a')).toBe(
+                false
+            );
+            expect(target.hasAttribute(attr)).toBe(false);
         });
 
         it('allows safe URLs, style, and ordinary attributes', () => {

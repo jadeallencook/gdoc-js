@@ -18,6 +18,10 @@ import type { ContentType, Field, Project } from './model';
  * master; before that, the same path works from the fork's `v2` branch
  * (gh/jadeallencook-assistant/gdoc-js@v2/...). Switch to a version tag or
  * the npm build at the Phase 2 release.
+ *
+ * `@master` is mutable: every site using it runs whatever lands on master.
+ * Once a release tag exists, pin it here and add `integrity` and
+ * `crossorigin` to `scriptTag()` (release steps in the library's V2 notes).
  */
 export const SCRIPT_SRC =
     'https://cdn.jsdelivr.net/gh/jadeallencook/gdoc-js@master/packages/gdoc/dist/gdoc.min.js';

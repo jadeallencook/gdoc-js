@@ -137,3 +137,26 @@ means Drive or Sheets is off in GCP project `gdoc-72a00` (number 28551376238): s
 no button (Jade enables the APIs in the console). `insufficientPermissions` / `ACCESS_TOKEN_SCOPE_INSUFFICIENT`
 (the Drive box was unticked on Google's consent screen) and 401 show "Sign in again", which re-runs the popup
 with `prompt=consent`. The "only open sheets it made" copy is only for a 403 on one specific file.
+
+## Security hardening (2026-12-08)
+
+From a security review (full findings in Jade's second-brain).
+
+- **Headers** (`src/lib/security-headers.ts`, applied in `next.config.ts`): enforced
+  `frame-ancestors 'none'` + `X-Frame-Options: DENY`, `object-src 'none'`, `base-uri 'self'`,
+  `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, HSTS, and a Permissions-Policy.
+  The full CSP is sent as **`Content-Security-Policy-Report-Only`**: it allows Firebase's auth
+  domain and `apis.google.com` (sign-in popup and iframe), Identity Toolkit, Secure Token, Drive,
+  Sheets and gviz, any `https:` for `connect-src` (deploy hooks live on any host) and `img-src`
+  (entry pictures). **To enforce it:** on a preview, sign in, reload, reconnect, open a project,
+  preview an image entry and Publish, with the console open. No "Content-Security-Policy-Report-Only"
+  warnings means it's safe to rename the header to `Content-Security-Policy`.
+- **Deploy hooks:** `deployHookProblem()` in `validate.ts` requires `https://` and no user name or
+  password. Checked in Settings, in `saveSettings()`, and again in `publish()` (the value comes
+  back from Drive). The POST goes with `credentials: 'omit'` and `referrerPolicy: 'no-referrer'`.
+  Hooks are Drive **appProperties** (private to the gdoc.js OAuth client, not visible to other
+  apps, and not in the sheet), but anyone who can open the file through gdoc.dev, and any script
+  on gdoc.dev, can read them. A hook only triggers a rebuild, so the worst case is unwanted
+  rebuilds; rotate it in the host's settings if it leaks.
+- **Dependencies:** a `pnpm-workspace.yaml` override moves `@grpc/grpc-js` (pulled in by Firestore,
+  never loaded) past GHSA-m9gg-hp2v-232j. Remove it once `firebase` pins a fixed version.

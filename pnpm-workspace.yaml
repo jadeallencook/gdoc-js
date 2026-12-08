@@ -18,3 +18,9 @@ allowBuilds:
   # Pulled in by Firestore (we only use Auth). Its postinstall just checks
   # versions of optional CLI deps.
   protobufjs: false
+
+overrides:
+  # Security (GHSA-m9gg-hp2v-232j, high): Firestore pins grpc-js ~1.9, which
+  # is affected. We only use Firebase Auth, so Firestore's Node transport is
+  # never loaded, but this clears the audit. Drop it once firebase pins >=1.13.6.
+  '@grpc/grpc-js': '^1.14.7'

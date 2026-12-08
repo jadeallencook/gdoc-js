@@ -1,5 +1,5 @@
 import type { Row } from './csv';
-import { safeUrl } from './url';
+import { refusesText, refusesUrl, safeUrl } from './url';
 
 /**
  * The attribute binder. It only ever writes sheet values with
@@ -16,7 +16,9 @@ import { safeUrl } from './url';
  *                     the rows render (for "Loading…" or static items)
  *
  * If a column is missing, or a URL is refused, the element is left as it
- * was, so the page's own HTML is the fallback.
+ * was, so the page's own HTML is the fallback. Bindings on elements where a
+ * value would run as code (`<script>`, `<style>`, `<base>`, `<meta
+ * http-equiv>`, stylesheet `<link>`) are refused the same way; see url.ts.
  */
 
 export const ATTR = {
@@ -81,7 +83,9 @@ export function bindElement(
     };
 
     const text = read(ATTR.text);
-    if (text !== undefined) {
+    if (text !== undefined && refusesText(el)) {
+        warn?.(`gdoc: refused ${ATTR.text} on <${el.localName}>`);
+    } else if (text !== undefined) {
         if (el.tagName === 'META') el.setAttribute('content', text);
         else if (el.textContent !== text) el.textContent = text;
     }
@@ -92,6 +96,10 @@ export function bindElement(
     ] as const) {
         const value = read(attr);
         if (value === undefined) continue;
+        if (refusesUrl(el)) {
+            warn?.(`gdoc: refused ${attr} on <${el.localName}>`);
+            continue;
+        }
         const url = safeUrl(value, target);
         if (url === null) {
             if (value.trim() !== '')

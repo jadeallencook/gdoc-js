@@ -35,7 +35,13 @@ this repo are in `documentation/`.
   their data.
 - Auth is Firebase Auth with Google (Jade, 2026-12-06), Firebase project `gdoc-72a00`. Its web
   config is public by design and committed in `src/lib/firebase-config.ts`; authorized domains
-  in the Firebase console protect it. The Google access token stays in memory only.
+  in the Firebase console protect it. The Google access token lives in `sessionStorage`
+  (`src/lib/token-store.ts`): this tab only, with its uid and expiry, cleared on sign-out.
+- Security headers (CSP, no framing, HSTS) are set in `next.config.ts` from
+  `src/lib/security-headers.ts`. The full CSP is report-only until a preview shows a clean
+  console through sign-in; a new Google host or third-party script must be added there.
+- Deploy hooks must pass `deployHookProblem()` (`https://`, no user info) on save and again
+  before Publish sends to them, with no cookies and no referrer.
 - Only the `drive.file` scope. Never share a sheet without a clear button that says what it does
   (`shareByLink`, on Connect your site). Never put a secret in the sheet: the deploy hook is a
   Drive app property.
@@ -67,6 +73,7 @@ the library as `gdoc` (`workspace:*`). Next 16 is newer than most training data:
 | `src/lib/content/validate.ts`           | Entry checks; URL rules match the library's `safeUrl()`                                                                                  |
 | `src/lib/content/seed.ts`               | The starter types, and the demo project for tests                                                                                        |
 | `src/lib/firebase-config.ts`            | Firebase web config (public) and the `drive.file` scope                                                                                  |
+| `src/lib/security-headers.ts`           | CSP (report-only), frame, referrer, HSTS and permissions headers for `next.config.ts`                                                    |
 | `src/lib/build-info.ts`                 | Short commit hash + GitHub link for the footer                                                                                           |
 | `src/lib/session.ts`                    | Firebase Google sign-in, session, `getDriveToken()`                                                                                      |
 | `src/components/app/site-footer.tsx`    | Footer: `gdoc.js · Build <hash>`; `next.config.ts` sets `NEXT_PUBLIC_COMMIT_SHA` from `VERCEL_GIT_COMMIT_SHA`, else `git rev-parse HEAD` |

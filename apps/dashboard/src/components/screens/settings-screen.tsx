@@ -30,6 +30,7 @@ import {
     type Project,
     type ProjectSettings,
 } from '@/lib/content/model';
+import { deployHookProblem } from '@/lib/content/validate';
 import { whenEdited } from '@/lib/format';
 
 function Section({
@@ -207,8 +208,9 @@ function PublishingSection({
                 onSubmit={async (e) => {
                     e.preventDefault();
                     const value = hook.trim();
-                    if (value && !/^https:\/\//i.test(value)) {
-                        setError('Deploy hooks start with https://');
+                    const problem = deployHookProblem(value);
+                    if (problem) {
+                        setError(problem);
                         return;
                     }
                     setError('');
