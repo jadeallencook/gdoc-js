@@ -31,6 +31,23 @@ export default async function SignInPage() {
                             Free and open source. We only ask to see the files
                             gdoc.js makes for you, nothing else in your Drive.
                         </p>
+                        <p className="mt-3 max-w-md text-sm text-muted-foreground">
+                            By signing in you agree to the{' '}
+                            <Link
+                                href="/terms"
+                                className="underline underline-offset-4 hover:text-foreground"
+                            >
+                                Terms
+                            </Link>{' '}
+                            and{' '}
+                            <Link
+                                href="/privacy"
+                                className="underline underline-offset-4 hover:text-foreground"
+                            >
+                                Privacy Policy
+                            </Link>
+                            .
+                        </p>
                         <p className="mt-3 text-sm">
                             <Link
                                 href="/history"
