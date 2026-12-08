@@ -274,11 +274,10 @@ describe('google client', () => {
         expect(list.reconnect).toBe(true);
     });
 
-    it('asks to sign in again, with consent, on an expired token', () => {
-        expect(describeProblem(toGoogleError(401, null, LIST))).toMatchObject({
-            reconnect: true,
-            consent: true,
-        });
+    it('asks to reconnect calmly, without consent, on an expired token', () => {
+        const copy = describeProblem(toGoogleError(401, null, LIST));
+        expect(copy).toMatchObject({ reconnect: true, calm: true });
+        expect(copy.consent).toBeUndefined();
     });
 });
 

@@ -5,8 +5,9 @@
  * - Firebase keeps who's signed in (its own ID token, in IndexedDB). We keep
  *   no database and no server session.
  * - Sign-in asks for `drive.file` on top of profile and email. The Google
- *   access token from that sign-in is held in memory only, never in storage,
- *   so a reload forgets it. Firebase can't refresh it (it doesn't hand out
+ *   access token from that sign-in is kept in `sessionStorage` (see
+ *   `token-store.ts`) with its expiry and uid, so a reload keeps it until
+ *   it expires, the tab closes, or the person signs out. Firebase can't refresh it (it doesn't hand out
  *   Google refresh tokens), and it lasts about an hour. `getDriveToken()`
  *   asks Google again with a popup when it's gone or old. With the account
  *   already chosen and consent already given, that popup closes on its own.
@@ -34,6 +35,15 @@ import {
 } from 'firebase/auth';
 
 import { DRIVE_FILE_SCOPE, firebaseConfig } from './firebase-config';
+import {
+    DRIVE_TOKEN_LIFETIME_MS,
+    clearToken,
+    expiryFor,
+    loadToken,
+    saveToken,
+} from './token-store';
+
+export { DRIVE_TOKEN_LIFETIME_MS };
 
 export interface Session {
     uid: string;
@@ -42,12 +52,6 @@ export interface Session {
     /** Google profile photo, or null to show an initial. */
     photoUrl: string | null;
 }
-
-/**
- * Google's access tokens last 3600 seconds. Firebase doesn't pass the
- * expiry on, so we count from when we got it and stop five minutes early.
- */
-export const DRIVE_TOKEN_LIFETIME_MS = 55 * 60 * 1000;
 
 export type DriveTokenProblem =
     | 'signed-out'
@@ -75,9 +79,6 @@ let stopListening: (() => void) | null = null;
 let redirectResult: Promise<Session | null> | null = null;
 let pendingToken: Promise<string> | null = null;
 const listeners = new Set<() => void>();
-
-/** In memory only. Tied to the uid it was issued for. */
-let driveToken: { value: string; uid: string; expiresAt: number } | null = null;
 
 function firebaseAuth(): Auth {
     if (!auth) {
@@ -121,11 +122,17 @@ function emit(next: Session | null): void {
 function keepToken(result: UserCredential): string | null {
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) return null;
-    driveToken = {
+    // Firebase doesn't document the expiry, but its token response carries
+    // Google's `oauthExpireIn` (seconds). Without it, expiryFor() counts 55 minutes.
+    const response = (
+        result as { _tokenResponse?: { oauthExpireIn?: unknown } }
+    )._tokenResponse;
+    const expiresIn = Number(response?.oauthExpireIn);
+    saveToken({
         value: credential.accessToken,
         uid: result.user.uid,
-        expiresAt: Date.now() + DRIVE_TOKEN_LIFETIME_MS,
-    };
+        expiresAt: expiryFor(Number.isNaN(expiresIn) ? null : expiresIn),
+    });
     return credential.accessToken;
 }
 
@@ -155,7 +162,10 @@ export function subscribeSession(listener: () => void): () => void {
     listeners.add(listener);
     if (!stopListening) {
         stopListening = onAuthStateChanged(firebaseAuth(), (user) => {
-            if (!user || user.uid !== driveToken?.uid) driveToken = null;
+            // A stored token for someone else (or nobody) is dropped; one for
+            // this person survives the reload.
+            if (!user) clearToken();
+            else loadToken(user.uid);
             emit(user ? toSession(user) : null);
         });
     }
@@ -205,7 +215,7 @@ export function completeRedirectSignIn(): Promise<Session | null> {
 }
 
 export async function signOut(): Promise<void> {
-    driveToken = null;
+    clearToken();
     pendingToken = null;
     await firebaseSignOut(firebaseAuth());
 }
@@ -228,14 +238,9 @@ export function getDriveToken(
 ): Promise<string> {
     const user = firebaseAuth().currentUser;
     if (!user) return Promise.reject(new DriveTokenError('signed-out'));
-    if (options.consent) driveToken = null;
-    if (
-        driveToken &&
-        driveToken.uid === user.uid &&
-        Date.now() < driveToken.expiresAt
-    ) {
-        return Promise.resolve(driveToken.value);
-    }
+    if (options.consent) clearToken();
+    const stored = loadToken(user.uid);
+    if (stored) return Promise.resolve(stored);
     if (options.quiet && !pendingToken)
         return Promise.reject(new DriveTokenError('expired'));
     pendingToken ??= askAgain(user, options.consent).finally(() => {
@@ -268,5 +273,5 @@ async function askAgain(user: User, consent = false): Promise<string> {
 
 /** Drops the token, for when Google says it's no longer good (a 401). */
 export function forgetDriveToken(): void {
-    driveToken = null;
+    clearToken();
 }

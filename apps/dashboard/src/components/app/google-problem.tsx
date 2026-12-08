@@ -32,7 +32,13 @@ export async function reconnect(
     }
 }
 
-function ReconnectButton({ consent }: { consent: boolean }) {
+function ReconnectButton({
+    consent,
+    label = 'Sign in again',
+}: {
+    consent: boolean;
+    label?: string;
+}) {
     const store = useStore();
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState<string | null>(null);
@@ -49,7 +55,7 @@ function ReconnectButton({ consent }: { consent: boolean }) {
                 }}
             >
                 <GoogleIcon className="size-4" />
-                {busy ? 'Waiting for Google…' : 'Sign in again'}
+                {busy ? 'Waiting for Google…' : label}
             </Button>
             {message ? (
                 <p className="basis-full text-sm" role="status">
@@ -81,6 +87,33 @@ export function GoogleProblem({
 }) {
     const store = useStore();
     const copy = describeProblem(error);
+    if (copy.calm) {
+        // Not an error: the Google access just timed out. A popup needs a
+        // click, so ask with one button, quietly.
+        return (
+            <div
+                ref={ref}
+                role="status"
+                tabIndex={-1}
+                className={cn(
+                    'rounded-xl border bg-card p-4 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:p-5',
+                    className
+                )}
+            >
+                <p className="font-semibold">{copy.title}</p>
+                <p className="mt-1.5 text-sm text-muted-foreground">
+                    {copy.body}
+                    {note ? ` ${note}` : ''}
+                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <ReconnectButton
+                        consent={false}
+                        label="Reconnect Google Drive"
+                    />
+                </div>
+            </div>
+        );
+    }
     return (
         <div
             ref={ref}
@@ -127,7 +160,7 @@ export function toastProblem(error: unknown, store: ContentStore): void {
         ...(copy.reconnect
             ? {
                   action: {
-                      label: 'Sign in again',
+                      label: copy.calm ? 'Reconnect' : 'Sign in again',
                       onClick: () => {
                           void reconnect(store, copy.consent).then(
                               (message) => {
